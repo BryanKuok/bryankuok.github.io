@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Let's Connect!</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="contact.css" />
+  <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+</head>
+<body>
+
+  <nav class="nav">
+    <div class="nav__inner">
+      <a href="index.html" class="nav__logo">
+        <img src="faviconhighdef.png" alt="BK" width="30" height="30" />
+      </a>
+      <ul class="nav__links">
+        <li><a href="index.html">About</a></li>
+        <li><a href="projects.html">Projects</a></li>
+        <li><a href="contact.html">Contact</a></li>
+      </ul>
+      <button class="nav__hamburger" aria-label="Toggle menu" aria-expanded="false">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </nav>
+  <div class="nav__mobile">
+    <a href="index.html">About</a>
+    <a href="projects.html">Projects</a>
+    <a href="contact.html">Contact</a>
+  </div>
+
+  <main style="padding-top: var(--nav-h);">
+    <div class="page-wrap">
+      <div class="contact-layout">
+
+        <div class="contact-intro reveal">
+          <p class="label" style="margin-bottom:0.875rem;">Get in Touch</p>
+          <h1 class="display" style="margin-bottom:1.25rem;">Hi there!👋🏼</h1>
+          <p class="body-lg" style="max-width:380px; margin-bottom:2.5rem;">
+            Feel free to connect with me via email or LinkedIn. This website will also be updated with my latest projects and work, so do check back from time to time!
+          </p>
+
+          <div class="contact-direct">
+            <a href="mailto:bryankuok@icloud.com" class="contact-link">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="16" height="16" style="flex-shrink:0;">
+                <rect x="2" y="4" width="20" height="16" rx="2"/><path d="m2 7 10 7 10-7"/>
+              </svg>
+              <div>
+                <p class="contact-link__label">Email</p>
+                <p class="contact-link__value">bryankuok@icloud.com</p>
+              </div>
+            </a>
+            <a href="https://www.linkedin.com/in/bryan-kuok-4a6057282" target="_blank" rel="noopener" class="contact-link">
+              <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16" style="flex-shrink:0;">
+                <path d="M20.45 20.45h-3.56v-5.57c0-1.33-.03-3.04-1.85-3.04-1.85 0-2.14 1.45-2.14 2.94v5.67H9.34V9h3.41v1.56h.05c.48-.9 1.64-1.85 3.37-1.85 3.6 0 4.27 2.37 4.27 5.45v6.29zM5.34 7.43a2.07 2.07 0 1 1 0-4.14 2.07 2.07 0 0 1 0 4.14zm1.78 13.02H3.56V9h3.56v11.45zM22.22 0H1.77C.79 0 0 .77 0 1.73v20.54C0 23.22.79 24 1.77 24h20.45c.98 0 1.78-.78 1.78-1.73V1.73C24 .77 23.2 0 22.22 0z"/>
+              </svg>
+              <div>
+                <p class="contact-link__label">LinkedIn</p>
+                <p class="contact-link__value">www.linkedin.com/in/bryan-kuok-4a6057282</p>
+              </div>
+            </a>
+          </div>
+        </div>
+
+        <div class="contact-form-wrap reveal">
+          <p class="label" style="margin-bottom:1.25rem;">Send me a message</p>
+          <!-- Replace YOUR_FORM_ID with your Formspree ID -->
+          <form id="contactForm" action="https://formspree.io/f/mkodrnpg" method="POST">
+            <div class="field">
+              <label for="name" class="field__label">Name</label>
+              <input type="text" id="name" name="name" class="field__input" placeholder="Your name" required />
+            </div>
+            <div class="field">
+              <label for="email" class="field__label">Email</label>
+              <input type="email" id="email" name="email" class="field__input" placeholder="your@email.com" required />
+            </div>
+            <div class="field">
+              <label for="message" class="field__label">Message</label>
+              <textarea id="message" name="message" class="field__input field__textarea" placeholder="What's on your mind?" rows="5" required></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary" style="width:100%; justify-content:center;">Send message</button>
+            <p class="form-status" id="formStatus" aria-live="polite"></p>
+          </form>
+        </div>
+
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <div class="page-wrap footer">
+      <p>© 2026 Bryan Kuok Zi Wei</p>
+      <p>Life, Liberty and the pursuit of Happiness.🗽🇺🇸</p>
+    </div>
+  </footer>
+
+  <script src="nav.js"></script>
+  <script>
+    const form = document.getElementById('contactForm');
+    const status = document.getElementById('formStatus');
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = form.querySelector('button[type=submit]');
+      btn.disabled = true; btn.textContent = 'Sending…';
+      try {
+        const res = await fetch(form.action, { method:'POST', body: new FormData(form), headers:{ 'Accept':'application/json' } });
+        if (res.ok) {
+          status.textContent = 'Message sent. I\'ll get back to you soon.';
+          status.className = 'form-status form-status--ok';
+          form.reset();
+        } else throw new Error();
+      } catch {
+        status.textContent = 'Something went wrong. Please email me directly.';
+        status.className = 'form-status form-status--err';
+      }
+      btn.disabled = false; btn.textContent = 'Send message';
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Interface Designer | Bryan Kuok Zi Wei</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../style.css" />
+  <link rel="stylesheet" href="project-detail.css" />
+  <link rel="icon" type="image/x-icon" href="../favicon.ico" />
+  <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32x32.png" />
+</head>
+<body>
+
+  <nav class="nav">
+    <div class="nav__inner">
+      <a href="../index.html" class="nav__logo">
+        <img src="../faviconhighdef.png" alt="BK" width="30" height="30" />
+      </a>
+      <ul class="nav__links">
+        <li><a href="../index.html">About</a></li>
+        <li><a href="../projects.html">Projects</a></li>
+        <li><a href="../contact.html">Contact</a></li>
+      </ul>
+      <button class="nav__hamburger" aria-label="Toggle menu" aria-expanded="false">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </nav>
+  <div class="nav__mobile">
+    <a href="../index.html">About</a>
+    <a href="../projects.html">Projects</a>
+    <a href="../contact.html">Contact</a>
+  </div>
+
+  <main style="padding-top: var(--nav-h);">
+
+    <!-- BANNER — auto-scrolls, loops -->
+    <div class="banner">
+      <div class="banner__slides">
+        <div class="banner__slide">
+          <img src="../assets/images/project-banner-1.jpg" alt="Banner 1" onerror="this.style.display='none'" />
+        </div>
+        <div class="banner__slide">
+          <img src="../assets/images/project-banner-2.jpg" alt="Banner 2" onerror="this.style.display='none'" />
+        </div>
+        <div class="banner__slide">
+          <img src="../assets/images/project-banner-3.jpg" alt="Banner 3" onerror="this.style.display='none'" />
+        </div>
+      </div>
+      <div class="banner__dots" id="bannerDots"></div>
+    </div>
+
+    <div class="page-wrap">
+
+      <!-- PROJECT HEADER -->
+      <div class="proj-header">
+        <a href="../projects.html" class="back-link">← All Projects</a>
+        <div class="proj-meta">
+          <p class="label">UI/UX Design · iOS · Edge AI</p>
+          <p class="label proj-meta__sep"> | </p>
+          <p class="label">2025 - Present</p>
+        </div>
+        <h1 class="display" style="margin-bottom: 1rem;">Interface Designer</h1>
+        <p class="body-lg" style="max-width: 600px;">
+          Interface Designer is a design-first app that lets designers and students prototype iOS app ideas without writing code. It uses SwiftUI's native rendering to make prototypes fully interactive, behaving like a real native app — what you see is what you get.
+        </p>
+        <div style="display:flex; gap:0.75rem; flex-wrap:wrap; margin-top:1.5rem;">
+          <a href="#" class="btn btn-primary">View Demo</a>
+          <a href="#" target="_blank" class="btn btn-ghost">GitHub →</a>
+        </div>
+      </div>
+
+      <!-- WHY / HOW / WHAT -->
+      <div class="whq-grid reveal">
+        <div class="whq-item">
+          <p class="whq-headline">Why?</p>
+          <p class="body-sm">Idea matters more than code. Even now, with generative AI, making an app isn't frictionless — you still need to know the right terms to describe what you want, or you end up going back and forth with the model, correcting and re-explaining. I learned to code myself, so I know how much time goes into just learning Xcode and Swift before you can even start building. That gap between having an idea and seeing it on screen feels unnecessarily long, and I don't think it needs to be.</p>
+        </div>
+        <div class="whq-item">
+          <p class="whq-headline">How?</p>
+          <p class="body-sm">Instead of describing an idea to an AI and letting it guess what you mean, it made more sense to me to let people build it directly — the way you'd sketch something out. Figma already lets you wireframe how an app looks, but it doesn't really capture how it moves or feels. That's the part I wanted to solve for: a prototype that's actually interactive, close to how the real app would behave, not just a static mockup.</p>
+        </div>
+        <div class="whq-item">
+          <p class="whq-headline">What?</p>
+          <p class="body-sm">I’ve developed Interface Designer, a native iOS app where you add SwiftUI elements to a canvas and interact with them directly. Since the prototype is rendered natively, what you build is what you get. </p>
+          <p class="body-sm">It also uses Apple's Foundation Model for two things:</p>
+          <ol class="body-sm whq-list">
+            <li><strong>Suggesting accessibility improvements</strong> based on Apple's accessibility frameworks to help you make your app more accessible to everyone</li>
+            <li><strong>Converting the finished prototype into Swift code</strong> you can export to Xcode.</li>
+          </ol>
+        </div>
+      </div>
+
+      <!-- KEY CHALLENGES AND DESIGN CONSIDERATIONS — all expandable -->
+      <div class="considerations-wrap reveal">
+        <p class="label">Key Challenges & Design Considerations</p>
+
+        <details open>
+          <summary>
+            <span class="summary-title">Design Consideration Title</span>
+            <svg class="summary-icon" width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 6.5L9 11.5L14 6.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </summary>
+          <div class="consideration-body">
+            <p class="body-sm consideration-desc">
+              Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor
+              incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud
+              exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat duis aute irure.
+            </p>
+            <figure class="asset-image">
+              <img src="../assets/images/consideration-1.jpg" alt="Consideration visual" onerror="this.style.display='none'" />
+            </figure>
+            <div class="asset-code">
+              <div class="code-label">Language · Context</div>
+              <pre><code>// Replace with your actual code snippet
+function placeholder() {
+  return "Your implementation here";
+}</code></pre>
+            </div>
+          </div>
+        </details>
+
+        <details>
+          <summary>
+            <span class="summary-title">Design Consideration Title</span>
+            <svg class="summary-icon" width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 6.5L9 11.5L14 6.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </summary>
+          <div class="consideration-body">
+            <p class="body-sm consideration-desc">
+              Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor
+              incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud
+              exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat duis aute irure.
+            </p>
+            <div class="asset-code">
+              <div class="code-label">Language · Context</div>
+              <pre><code>// Replace with your actual code snippet
+function placeholder() {
+  return "Your implementation here";
+}</code></pre>
+            </div>
+          </div>
+        </details>
+
+        <details>
+          <summary>
+            <span class="summary-title">Design Consideration Title</span>
+            <svg class="summary-icon" width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 6.5L9 11.5L14 6.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </summary>
+          <div class="consideration-body">
+            <p class="body-sm consideration-desc">
+              Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor
+              incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud
+              exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat duis aute irure.
+            </p>
+            <figure class="asset-image">
+              <img src="../assets/images/consideration-2.jpg" alt="Consideration visual" onerror="this.style.display='none'" />
+            </figure>
+          </div>
+        </details>
+
+        <!-- Copy a <details> block above to add more considerations -->
+
+      </div>
+
+      <!-- NEXT / PREV -->
+      <div class="project-nav">
+        <a href="../projects.html" class="btn btn-ghost">← All Projects</a>
+        <a href="project-template.html" class="btn btn-ghost">Next: Project Title →</a>
+      </div>
+
+    </div>
+  </main>
+
+  <footer>
+    <div class="page-wrap footer">
+      <p>© 2026 Bryan Kuok Zi Wei</p>
+      <p>Life, Liberty and the pursuit of Happiness.🗽🇺🇸</p>
+    </div>
+  </footer>
+
+  <script src="../nav.js"></script>
+  <script src="banner.js"></script>
+</body>
+</html>

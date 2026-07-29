@@ -1,0 +1,93 @@
+.contact-layout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5rem;
+  align-items: start;
+  padding: 5rem 0 6rem;
+  min-height: calc(100vh - var(--nav-h) - 80px);
+  width: 100%;
+}
+
+.contact-direct {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.contact-link {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--rule);
+  transition: color 0.15s;
+}
+
+.contact-link:hover { color: var(--text-secondary); }
+
+.contact-link svg { width: 16px; height: 16px; color: var(--text-tertiary); flex-shrink: 0; }
+
+.contact-link__label {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--text-tertiary);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-bottom: 0.125rem;
+}
+
+.contact-link__value {
+  font-size: 0.9375rem;
+  font-weight: 400;
+  color: var(--text-primary);
+}
+
+.contact-form-wrap {
+  position: sticky;
+  top: calc(var(--nav-h) + 2rem);
+  min-width: 0;
+}
+
+.contact-intro {
+  min-width: 0;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-bottom: 1rem;
+}
+
+.field__label {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.field__input {
+  width: 100%;
+  padding: 0.625rem 0.875rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-family: var(--font);
+  font-size: 0.9375rem;
+  color: var(--text-primary);
+  outline: none;
+  transition: border-color 0.15s;
+  -webkit-appearance: none;
+}
+
+.field__input::placeholder { color: var(--text-tertiary); }
+.field__input:focus { border-color: #999; }
+.field__textarea { resize: vertical; min-height: 120px; line-height: 1.6; }
+
+.form-status { margin-top: 0.75rem; font-size: 0.875rem; min-height: 1.5em; }
+.form-status--ok { color: #2d7a4f; }
+.form-status--err { color: #c0392b; }
+
+@media (max-width: 768px) {
+  .contact-layout { grid-template-columns: 1fr; gap: 3rem; padding: 3rem 0 4rem; }
+  .contact-form-wrap { position: static; }
+}

@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Galassia-5 | Bryan Kuok Zi Wei</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../style.css" />
+  <link rel="stylesheet" href="project-detail.css" />
+  <link rel="icon" type="image/x-icon" href="../favicon.ico" />
+  <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32x32.png" />
+</head>
+<body>
+
+  <nav class="nav">
+    <div class="nav__inner">
+      <a href="../index.html" class="nav__logo">
+        <img src="../faviconhighdef.png" alt="BK" width="30" height="30" />
+      </a>
+      <ul class="nav__links">
+        <li><a href="../index.html">About</a></li>
+        <li><a href="../projects.html">Projects</a></li>
+        <li><a href="../contact.html">Contact</a></li>
+      </ul>
+      <button class="nav__hamburger" aria-label="Toggle menu" aria-expanded="false">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </nav>
+  <div class="nav__mobile">
+    <a href="../index.html">About</a>
+    <a href="../projects.html">Projects</a>
+    <a href="../contact.html">Contact</a>
+  </div>
+
+  <main style="padding-top: var(--nav-h);">
+
+    <!-- BANNER — auto-scrolls, loops -->
+    <div class="banner">
+      <div class="banner__slides">
+        <div class="banner__slide">
+          <img src="../assets/images/galassia5/bannerimage.webp" alt="Banner 1" onerror="this.style.display='none'" />
+          <div class="banner__fallback">Banner Image 1</div>
+        </div>
+        <!--
+        <div class="banner__slide">
+          <img src="../assets/images/project-banner-2.jpg" alt="Banner 2" onerror="this.style.display='none'" />
+          <div class="banner__fallback">Banner Image 2</div>
+        </div>
+        <div class="banner__slide">
+          <img src="../assets/images/project-banner-3.jpg" alt="Banner 3" onerror="this.style.display='none'" />
+          <div class="banner__fallback">Banner Image 3</div>
+        </div>
+      -->
+      </div>
+      <div class="banner__dots" id="bannerDots"></div>
+    </div>
+
+    <div class="page-wrap">
+
+      <!-- PROJECT HEADER -->
+      <div class="proj-header">
+        <a href="../projects.html" class="back-link">← All Projects</a>
+        <div class="proj-meta">
+          <p class="label">Mechatronics · Space Systems · Telemetry, Tracking & Command</p>
+          <p class="label proj-meta__sep"> | </p>
+          <p class="label">2026 - Present</p>
+        </div>
+        <h1 class="display" style="margin-bottom: 1rem;">Galassia-5</h1>
+        <p class="body-lg" style="max-width: 600px;">
+          Galassia-5 is a 6U CubeSat built by engineering students at NUS targeted at a technology demonstration mission. It is set to launch in Q3 2027. The primary payload will be an AI-enabled imaging system and KU band radio for data transmission to ground station. However, the existing vendor-provided ground station antenna gimbal system does not meet the mission specifications
+        </p>
+        <div style="display:flex; gap:0.75rem; flex-wrap:wrap; margin-top:1.5rem;">
+          <a href="https://www.galassia.space" class="btn btn-primary">View Project Website</a>
+          <!--<a href="#" target="_blank" class="btn btn-ghost">GitHub →</a> -->
+        </div>
+      </div>
+
+      <!-- WHY / HOW / WHAT -->
+      <div class="whq-grid reveal">
+        <div class="whq-item">
+          <p class="whq-headline">Why?</p>
+          <ol class="body-sm whq-list">
+            <li><strong>Insufficient torque-speed performance:</strong> The stepper motors exhibit strong low-speed torque but experience significant torque roll-off at higher step rates due to winding inductance limits. At the angular velocities required to track Galassia-5 CubeSat during its visibility window — particularly during high-elevation, high-angular-rate passes — the steppers operate in a regime where available torque falls below what's needed to maintain tracking, resulting in slew rate lag.</li>
+            <li><strong>Poor mechanical efficiency:</strong> The structural layout requires substantial counterweighting to balance the 10 kg satellite dish, adding dead mass that increases the rotational inertia the drive system must overcome, and constrains the system's overall mobility and mounting flexibility.</li>
+            <li><strong>Inadequate weather protection:</strong> The electronics enclosure lacks an adequate ingress protection (IP) rating, precluding rooftop mounting, which is a stated operational requirement.</li>
+          </ol>
+        </div>
+        <div class="whq-item">
+          <p class="whq-headline">How?</p>
+          <ol class="body-sm whq-list">
+            <li><strong>Stepper motor replacement:</strong> Replace the stepper motors with AC motors, which maintain higher torque at the elevated rotational speeds required for satellite tracking, avoiding the torque roll-off characteristic of steppers at high step rates.</li>
+            <li><strong>Mechanical redesign:</strong> Redesign the support structure to reduce dead mass, lowering the inertial load on the drive system.</li>
+            <li><strong>Weatherproofing:</strong> Design the enclosure for environmental sealing from the outset, targeting an IP rating suitable for uncovered rooftop deployment. </li>
+          </ol>
+        </div>
+        <div class="whq-item">
+          <p class="whq-headline">What?</p>
+          <p class="body-sm">I redesigned the gimbal system with two rotational degrees of freedom (azimuth and elevation), incorporating: 
+            <ol class="body-sm whq-list">
+              <li><strong>AC motors paried with rotary encoders </strong> that applies corrective torque in real time for precise tracking. A high-ratio gearbox is also implemented to reduce RPM for torque and provide mechanical holding torque.</li>
+              <li>A structural layout that <strong>positions the 10kg dish (the system's dominant mass) closer to the gimbal's rotational center</strong>, minimizing the moment arm and thereby the torque required to actuate and hold position. This reduces or eliminates the need for counterweighting, cutting dead mass and total system inertia.</li>
+              <li><strong>A weatherproof enclosure with appropriate sealing and ventilation </strong>for rooftop deployment, integrated into the system enclosure design from the initial CAD models.</li>
+            </ol>
+          </p>
+        </div>
+      </div>
+
+      <!-- KEY DESIGN CONSIDERATIONS — all expandable -->
+      <!--
+      <div class="considerations-wrap reveal">
+        <p class="label">Key Design Considerations</p>
+
+        <details open>
+          <summary>
+            <span class="summary-title">Design Consideration Title</span>
+            <svg class="summary-icon" width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 6.5L9 11.5L14 6.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </summary>
+          <div class="consideration-body">
+            <p class="body-sm consideration-desc">
+              Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor
+              incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud
+              exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat duis aute irure.
+            </p>
+            <figure class="asset-image">
+              <img src="../assets/images/consideration-1.jpg" alt="Consideration visual" onerror="this.style.display='none'" />
+            </figure>
+            <div class="asset-code">
+              <div class="code-label">Language · Context</div>
+              <pre><code>// Replace with your actual code snippet
+function placeholder() {
+  return "Your implementation here";
+}</code></pre>
+            </div>
+          </div>
+        </details>
+
+        <details>
+          <summary>
+            <span class="summary-title">Design Consideration Title</span>
+            <svg class="summary-icon" width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 6.5L9 11.5L14 6.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </summary>
+          <div class="consideration-body">
+            <p class="body-sm consideration-desc">
+              Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor
+              incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud
+              exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat duis aute irure.
+            </p>
+            <div class="asset-code">
+              <div class="code-label">Language · Context</div>
+              <pre><code>// Replace with your actual code snippet
+function placeholder() {
+  return "Your implementation here";
+}</code></pre>
+            </div>
+          </div>
+        </details>
+
+        <details>
+          <summary>
+            <span class="summary-title">Design Consideration Title</span>
+            <svg class="summary-icon" width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 6.5L9 11.5L14 6.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </summary>
+          <div class="consideration-body">
+            <p class="body-sm consideration-desc">
+              Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor
+              incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud
+              exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat duis aute irure.
+            </p>
+            <figure class="asset-image">
+              <img src="../assets/images/consideration-2.jpg" alt="Consideration visual" onerror="this.style.display='none'" />
+            </figure>
+          </div>
+        </details>
+      -->
+        <!-- Copy a <details> block above to add more considerations -->
+
+      </div>
+
+      <!-- NEXT / PREV -->
+      <div class="project-nav">
+        <a href="../projects.html" class="btn btn-ghost">← All Projects</a>
+        <a href="project-template.html" class="btn btn-ghost">Next: Project Title →</a>
+      </div>
+
+    </div>
+  </main>
+
+  <footer>
+    <div class="page-wrap footer">
+      <p>© 2026 Bryan Kuok Zi Wei</p>
+      <p>Life, Liberty and the pursuit of Happiness.🗽🇺🇸</p>
+    </div>
+  </footer>
+
+  <script src="../nav.js"></script>
+  <script src="banner.js"></script>
+</body>
+</html>

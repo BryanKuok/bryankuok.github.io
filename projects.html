@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Projects</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="projects.css" />
+  <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+  <link rel="icon" type="image/png" sizes="64x64" href="/favicon-32x32.png" />
+</head>
+<body>
+
+  <nav class="nav">
+    <div class="nav__inner">
+      <a href="index.html" class="nav__logo">
+        <img src="faviconhighdef.png" alt="BK" width="30" height="30" />
+      </a>
+      <ul class="nav__links">
+        <li><a href="index.html">About</a></li>
+        <li><a href="projects.html">Projects</a></li>
+        <li><a href="contact.html">Contact</a></li>
+      </ul>
+      <button class="nav__hamburger" aria-label="Toggle menu" aria-expanded="false">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </nav>
+  <div class="nav__mobile">
+    <a href="index.html">About</a>
+    <a href="projects.html">Projects</a>
+    <a href="contact.html">Contact</a>
+  </div>
+
+  <main style="padding-top: var(--nav-h);">
+
+    <div class="projects-header">
+      <div class="page-wrap">
+        <p class="label" style="margin-bottom:0.875rem;">Selected Work</p>
+        <h1 class="display">Projects</h1>
+      </div>
+    </div>
+
+
+    <!-- Project group - ACTIVE -->
+    <div class="page-wrap">
+      <div class="timeline">
+
+        <div class="timeline__year reveal">
+          <p class="label timeline__year-label">Active</p>
+          <div class="project-grid">
+
+            <a href="projects/project-spatialward.html" class="project-card">
+              <div class="project-card__image">
+                <img src="assets/images/spatialward/bannerimage.webp" alt="SpatialWard" onerror="this.style.display='none'" />
+              </div>
+              <div class="project-card__body" style="--project-card-bg-image: url('assets/images/spatialward/bannerimage.webp');">
+                <p class="label project-card__category">Spatial Computing · Healthcare · Architecture</p>
+                <h2 class="project-card__title">Spatial Ward</h2>
+                <p class="body-sm project-card__desc">Spatial Ward empowers clinicians and healthcare workers to design hospital spaces expressively, incorporating their own expertise and lived experience into the design process.</p>
+                <span class="project-card__arrow">→</span>
+              </div>
+            </a>
+
+            <a href="projects/project-galassia5.html" class="project-card">
+              <div class="project-card__image">
+                <img src="assets/images/galassia5/bannerimage.webp" alt="Galassia 5" onerror="this.style.display='none'" />
+              </div>
+              <div class="project-card__body" style="--project-card-bg-image: url('assets/images/galassia5/bannerimage.webp');">
+                <p class="label project-card__category">Mechatronics · Space Systems · Telemetry, Tracking & Command</p>
+                <h2 class="project-card__title">Galassia-5</h2>
+                <p class="body-sm project-card__desc">Galassia-5 is a 6U CubeSat built by engineering students at NUS targeted at a technology demonstration mission. It is set to launch in Q3 2027.</p>
+                <span class="project-card__arrow">→</span>
+              </div>
+            </a>
+
+            <a href="projects/project-interfacedesigner.html" class="project-card">
+              <div class="project-card__image">
+                <img src="assets/images/project-3.jpg" alt="Interface Designer" onerror="this.style.display='none'" />
+              </div>
+              <div class="project-card__body" style="--project-card-bg-image: url('assets/images/project-3.jpg');">
+                <p class="label project-card__category">UI/UX Design · iOS · Edge AI</p>
+                <h2 class="project-card__title">Interface Designer</h2>
+                <p class="body-sm project-card__desc">A design-first iOS app for prototyping app ideas without code built on SwiftUI.</p>
+                <span class="project-card__arrow">→</span>
+              </div>
+            </a>
+<!--
+            <a href="projects/project-interfacedesigner.html" class="project-card">
+              <div class="project-card__image">
+                <img src="assets/images/project-3.jpg" alt="Interface Designer" onerror="this.style.display='none'" />
+                <div class="project-card__image-fallback">P3</div>
+              </div>
+              <div class="project-card__body" style="--project-card-bg-image: url('assets/images/project-3.jpg');">
+                <p class="label project-card__category">UI/UX Design · iOS · Edge AI</p>
+                <h2 class="project-card__title">Interface Designer</h2>
+                <p class="body-sm project-card__desc">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore.</p>
+                <span class="project-card__arrow">→</span>
+              </div>
+            </a>
+
+            <a href="projects/project-yapper.html" class="project-card">
+              <div class="project-card__image">
+                <img src="assets/images/project-4.jpg" alt="Yapper" onerror="this.style.display='none'" />
+                <div class="project-card__image-fallback">P4</div>
+              </div>
+              <div class="project-card__body" style="--project-card-bg-image: url('assets/images/project-4.jpg');">
+                <p class="label project-card__category">Education · Conversational AI</p>
+                <h2 class="project-card__title">Yapper</h2>
+                <p class="body-sm project-card__desc">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore.</p>
+                <span class="project-card__arrow">→</span>
+              </div>
+            </a>
+
+            <a href="projects/project-sojourner.html" class="project-card">
+              <div class="project-card__image">
+                <img src="assets/images/project-5.jpg" alt="Sojourner" onerror="this.style.display='none'" />
+                <div class="project-card__image-fallback">P5</div>
+              </div>
+              <div class="project-card__body" style="--project-card-bg-image: url('assets/images/project-5.jpg');">
+                <p class="label project-card__category">Topic · Topic</p>
+                <h2 class="project-card__title">Sojourner</h2>
+                <p class="body-sm project-card__desc">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore.</p>
+                <span class="project-card__arrow">→</span>
+              </div>
+            </a>
+
+            <a href="projects/project-template.html" class="project-card">
+              <div class="project-card__image">
+                <img src="assets/images/project-6.jpg" alt="IEx" onerror="this.style.display='none'" />
+                <div class="project-card__image-fallback">P6</div>
+              </div>
+              <div class="project-card__body" style="--project-card-bg-image: url('assets/images/project-6.jpg');">
+                <p class="label project-card__category">Animal Care · Product Design</p>
+                <h2 class="project-card__title">IEx</h2>
+                <p class="body-sm project-card__desc">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore.</p>
+                <span class="project-card__arrow">→</span>
+              </div>
+            </a>
+
+          -->
+
+          </div>
+        </div>
+
+        <div class="timeline__year reveal">
+          <p class="label timeline__year-label">Archive</p>
+          <div class="project-grid">
+
+            <a href="projects/project-mindscribe.html" class="project-card">
+              <div class="project-card__image">
+                <img src="assets/images/mindscribe/bannerimage.webp" alt="MindScribe" onerror="this.style.display='none'" />
+              </div>
+              <div class="project-card__body" style="--project-card-bg-image: url('assets/images/mindscribe/bannerimage.webp');">
+                <p class="label project-card__category">Geriatric Care · MedTech · Edge AI</p>
+                <h2 class="project-card__title">MindScribe</h2>
+                <p class="body-sm project-card__desc">MindScribe brings the clock-drawing test — a decades-old cognitive screening tool — into the age of consumer hardware and on-device machine learning.</p>
+                <span class="project-card__arrow">→</span>
+              </div>
+            </a>
+
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </main>
+
+  <footer>
+    <div class="page-wrap footer">
+      <p>© 2026 Bryan Kuok Zi Wei</p>
+      <p>Life, Liberty and the pursuit of Happiness.🗽🇺🇸</p>
+    </div>
+  </footer>
+
+  <script src="nav.js"></script>
+</body>
+</html>

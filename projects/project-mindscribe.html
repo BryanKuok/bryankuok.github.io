@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MindScribe | Bryan Kuok Zi Wei</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../style.css" />
+  <link rel="stylesheet" href="project-detail.css" />
+  <link rel="icon" type="image/x-icon" href="../favicon.ico" />
+  <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32x32.png" />
+</head>
+<body>
+
+  <nav class="nav">
+    <div class="nav__inner">
+      <a href="../index.html" class="nav__logo">
+        <img src="../faviconhighdef.png" alt="BK" width="30" height="30" />
+      </a>
+      <ul class="nav__links">
+        <li><a href="../index.html">About</a></li>
+        <li><a href="../projects.html">Projects</a></li>
+        <li><a href="../contact.html">Contact</a></li>
+      </ul>
+      <button class="nav__hamburger" aria-label="Toggle menu" aria-expanded="false">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </nav>
+  <div class="nav__mobile">
+    <a href="../index.html">About</a>
+    <a href="../projects.html">Projects</a>
+    <a href="../contact.html">Contact</a>
+  </div>
+
+  <main style="padding-top: var(--nav-h);">
+
+    <!-- BANNER — auto-scrolls, loops -->
+    <div class="banner">
+      <div class="banner__slides">
+        <div class="banner__slide">
+          <img src="../assets/images/mindscribe/banner1.webp" alt="Banner 1" onerror="this.style.display='none'" />
+        </div>
+        <!--
+        <div class="banner__slide">
+          <img src="../assets/images/project-banner-2.jpg" alt="Banner 2" onerror="this.style.display='none'" />
+        </div>
+        <div class="banner__slide">
+          <img src="../assets/images/project-banner-3.jpg" alt="Banner 3" onerror="this.style.display='none'" />
+        </div>
+      -->
+      </div>
+      <div class="banner__dots" id="bannerDots"></div>
+    </div>
+
+    <div class="page-wrap">
+
+      <!-- PROJECT HEADER -->
+      <div class="proj-header">
+        <a href="../projects.html" class="back-link">← All Projects</a>
+        <div class="proj-meta">
+          <p class="label">Geriatric Care · MedTech · Edge AI</p>
+          <p class="label proj-meta__sep"> | </p>
+          <p class="label">2023 - 2024</p>
+        </div>
+        <h1 class="display" style="margin-bottom: 1rem;">MindScribe</h1>
+        <p class="body-lg" style="max-width: 600px;">
+          MindScribe brings the clock-drawing test — a decades-old cognitive screening tool — into the age of consumer hardware and on-device machine learning.
+        </p>
+        <div style="display:flex; gap:0.75rem; flex-wrap:wrap; margin-top:1.5rem;">
+          <a href="https://link.springer.com/chapter/10.1007/978-3-031-61947-2_20" class="btn btn-primary">View Paper</a>
+        </div>
+      </div>
+
+      <!-- WHY / HOW / WHAT -->
+      <div class="whq-grid reveal">
+        <div class="whq-item">
+          <p class="whq-headline">Why?</p>
+          <p class="body-sm">Dementia is a growing global health crisis, and early detection is critical to effective treatment. The clock-drawing test is one of the most widely used screening tools for mild cognitive impairment, but it has a weakness: scoring is inconsistent and highly subjective, especially among non-expert raters. Past attempts to digitize the test relied on dedicated camera rigs and proprietary styluses — accurate, but far too expensive and impractical to scale.</p>
+        </div>
+        <div class="whq-item">
+          <p class="whq-headline">How?</p>
+          <p class="body-sm">MindScribe reimagines the test on hardware people already own. By running it on an iPad with Apple Pencil, we eliminate the need for specialized equipment while retaining precise stroke, timing, and motion data. Pairing this with an on-device classifier removes the human rater entirely, replacing subjective scoring with a fast, consistent, automated one.</p>
+        </div>
+        <div class="whq-item">
+          <p class="whq-headline">What?</p>
+          <p class="body-sm">An iPad app that administers the digital clock-drawing test via Apple Pencil, capturing pen strokes and hand movements with the same fidelity as dedicated hardware. An image classification model, trained from scratch, screens each drawing for anomalies associated with mild cognitive impairment, which means that no clinician interpretation is required. The result is a scalable, objective screening tool built entirely on off-the-shelf technology.</p>
+        </div>
+      </div>
+
+      <!-- KEY DESIGN CONSIDERATIONS — all expandable -->
+
+      <div class="considerations-wrap reveal">
+        <!--
+        <p class="label">Key Design Considerations</p>
+
+        <details open>
+          <summary>
+            <span class="summary-title">Design Consideration Title</span>
+            <svg class="summary-icon" width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 6.5L9 11.5L14 6.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </summary>
+          <div class="consideration-body">
+            <p class="body-sm consideration-desc">
+              Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor
+              incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud
+              exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat duis aute irure.
+            </p>
+            <figure class="asset-image">
+              <img src="../assets/images/consideration-1.jpg" alt="Consideration visual" onerror="this.style.display='none'" />
+            </figure>
+            <div class="asset-code">
+              <div class="code-label">Language · Context</div>
+              <pre><code>// Replace with your actual code snippet
+function placeholder() {
+  return "Your implementation here";
+}</code></pre>
+            </div>
+          </div>
+        </details>
+
+        <details>
+          <summary>
+            <span class="summary-title">Design Consideration Title</span>
+            <svg class="summary-icon" width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 6.5L9 11.5L14 6.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </summary>
+          <div class="consideration-body">
+            <p class="body-sm consideration-desc">
+              Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor
+              incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud
+              exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat duis aute irure.
+            </p>
+            <div class="asset-code">
+              <div class="code-label">Language · Context</div>
+              <pre><code>// Replace with your actual code snippet
+function placeholder() {
+  return "Your implementation here";
+}</code></pre>
+            </div>
+          </div>
+        </details>
+
+        <details>
+          <summary>
+            <span class="summary-title">Design Consideration Title</span>
+            <svg class="summary-icon" width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 6.5L9 11.5L14 6.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </summary>
+          <div class="consideration-body">
+            <p class="body-sm consideration-desc">
+              Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor
+              incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud
+              exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat duis aute irure.
+            </p>
+            <figure class="asset-image">
+              <img src="../assets/images/consideration-2.jpg" alt="Consideration visual" onerror="this.style.display='none'" />
+            </figure>
+          </div>
+        </details>
+      -->
+        <!-- Copy a <details> block above to add more considerations -->
+
+      </div>
+
+      <!-- NEXT / PREV -->
+      <div class="project-nav">
+        <a href="../projects.html" class="btn btn-ghost">← All Projects</a>
+        <a href="project-template.html" class="btn btn-ghost">Next: Project Title →</a>
+      </div>
+
+    </div>
+  </main>
+
+  <footer>
+    <div class="page-wrap footer">
+      <p>© 2026 Bryan Kuok Zi Wei</p>
+      <p>Life, Liberty and the pursuit of Happiness.🗽🇺🇸</p>
+    </div>
+  </footer>
+
+  <script src="../nav.js"></script>
+  <script src="banner.js"></script>
+</body>
+</html>
