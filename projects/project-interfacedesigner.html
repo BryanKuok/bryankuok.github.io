@@ -100,49 +100,44 @@
 
         <details open>
           <summary>
-            <span class="summary-title">Design Consideration Title</span>
+            <span class="summary-title">Designing for a small screen</span>
             <svg class="summary-icon" width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 6.5L9 11.5L14 6.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </summary>
           <div class="consideration-body">
             <p class="body-sm consideration-desc">
-              Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor
-              incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud
-              exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat duis aute irure.
+              Interface Designer is built natively for iOS/iPadOS, and that decision comes with its own advantage and constraints. Certain frameworks, such as UIKit which handles the app preview functionality is only available on iOS/iPadOS, not macOS. Hence, as separate implementation is required if we are to simulate an iPhone screen on macOS. More importantly, I wanted people to design and prototype for their target device on that device, not on a simulator, so they don't need to open a laptop just to make a fix.
+            </p>
+            <p class="body-sm consideration-desc">
+              Most design tools are built for desktop, where more screen space and a cursor allow for dense layouts and small buttons. On a phone, the interface has to simplify — larger text, more spacing — which means some functionality can't stay in plain view. The same trade-off shows up on this website: the navigation bar on desktop lists every page, but on mobile it collapses into a hamburger icon. The key is making sure there's still a visual cue pointing to what's hidden.
+            </p>
+            <p class="body-sm consideration-desc">
+              For a feature-dense app like this one, I worked through that trade-off by consolidating features — surfacing a button only when it's relevant to that point in the app's lifecycle, and combining steps that didn't need to be separate. I sketched out every intended feature and the UI wireframe before writing code, and expected that list to change as I built — it did, especially once I integrated Apple's Foundation Model.
             </p>
             <figure class="asset-image">
               <img src="../assets/images/consideration-1.jpg" alt="Consideration visual" onerror="this.style.display='none'" />
             </figure>
-            <div class="asset-code">
-              <div class="code-label">Language · Context</div>
-              <pre><code>// Replace with your actual code snippet
-function placeholder() {
-  return "Your implementation here";
-}</code></pre>
-            </div>
           </div>
         </details>
 
         <details>
           <summary>
-            <span class="summary-title">Design Consideration Title</span>
+            <span class="summary-title">Telling User Input Apart from App Input</span>
             <svg class="summary-icon" width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 6.5L9 11.5L14 6.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </summary>
           <div class="consideration-body">
             <p class="body-sm consideration-desc">
-              Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor
-              incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud
-              exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat duis aute irure.
+              Since Interface Designer lets people place UI elements identical to a real iOS app's, I had to draw a clear line between what belongs to the user's prototype and what belongs to the app itself — especially in full-screen preview mode, where there's no visual boundary between the two.
             </p>
-            <div class="asset-code">
-              <div class="code-label">Language · Context</div>
-              <pre><code>// Replace with your actual code snippet
-function placeholder() {
-  return "Your implementation here";
-}</code></pre>
-            </div>
+            <p class="body-sm consideration-desc">
+              The clearest example: I use double-tap to exit preview mode, which means double-tap can never be available as a user-defined gesture — that would create a direct conflict. An exit button has the same problem: placed anywhere on the canvas, it risks overlapping the prototype's own UI, and placing it in the safe-area inset breaks the full-screen preview experience.
+            </p>
+            <p class="body-sm consideration-desc">
+              I solved this by moving the exit control off-screen entirely — using a Live Activity to surface an exit button in the iPhone's notification center. Swiping down reveals it without ever touching the canvas. I'm also looking at using the Action Button via Apple's App Intents as an alternative.
+            </p>
           </div>
         </details>
 
+        <!--
         <details>
           <summary>
             <span class="summary-title">Design Consideration Title</span>
@@ -159,7 +154,7 @@ function placeholder() {
             </figure>
           </div>
         </details>
-
+      -->
         <!-- Copy a <details> block above to add more considerations -->
 
       </div>
@@ -167,7 +162,7 @@ function placeholder() {
       <!-- NEXT / PREV -->
       <div class="project-nav">
         <a href="../projects.html" class="btn btn-ghost">← All Projects</a>
-        <a href="project-template.html" class="btn btn-ghost">Next: Project Title →</a>
+        <a href="project-spatialward.html" class="btn btn-ghost">Next: Spatial Ward →</a>
       </div>
 
     </div>
