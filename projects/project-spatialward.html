@@ -41,13 +41,13 @@
     <div class="banner">
       <div class="banner__slides">
         <div class="banner__slide">
-          <img src="../assets/images/project-banner-1.jpg" alt="Banner 1" onerror="this.style.display='none'" />
+          <img src="../assets/images/spatialward/detailimage1.jpg" alt="Banner 1" onerror="this.style.display='none'" />
         </div>
         <div class="banner__slide">
-          <img src="../assets/images/project-banner-2.jpg" alt="Banner 2" onerror="this.style.display='none'" />
+          <img src="../assets/images/spatialward/detailimage2.jpg" alt="Banner 2" onerror="this.style.display='none'" />
         </div>
         <div class="banner__slide">
-          <img src="../assets/images/project-banner-3.jpg" alt="Banner 3" onerror="this.style.display='none'" />
+          <img src="../assets/images/spatialward/detailimage6.jpg" alt="Banner 3" onerror="this.style.display='none'" />
         </div>
       </div>
       <div class="banner__dots" id="bannerDots"></div>
@@ -103,12 +103,14 @@
             <ul class="body-sm consideration-desc">
               <li>A hallmark of an interactive digital twin is that everything is true to size. This lets users — in our case, clinicians and hospital staff — experience and interact with the space as it actually is, with the confidence that "what you see is what you get." Achieving this from a 2D floorplan alone, however, is no easy feat: the amount of spatial information that can be reliably inferred from a single image is limited.</li>
               <li>We started by experimenting with a generative world model (GWM), WorldLabs' Marble. At the time, we believed its global understanding of scene structure and texture would let us lift a 2D floorplan image directly into a photorealistic 3D Gaussian Splat scene. We built a pipeline that extracted semantic information from the floorplan image using a vision-language model (VLM) and passed it to Marble.</li>
-              <li>We found, however, that while Marble generates photorealistic spatial scenes, these scenes are not geometrically accurate. The system first diffuses a monocular panoramic view of the scene, then lifts it into 3D Gaussian Splatting — meaning the resulting world geometry depends on monocular depth estimation, which is prone to error. Geometric accuracy is essential here: clinical staff need a true sense of spaciousness, and the application needs to support reliable measurement tools.</li>
-              <li>After numerous revisions, we concluded that fully automating the 2D-to-3D conversion was too ambitious for now, and reverted to a human-in-the-loop process. First, we used a PDF editing software to highlight walls in the floorplan document, then extruded them with a custom Python script and scaled the result to life size using the scale ratio specified in the floorplan. We then imported the resulting GLB model into Blender, verified its scale, and used Claude Code with the Blender MCP to texture it according to spec. This significantly accelerated model construction while ensuring the application delivers on its core promise: an interactive digital twin for hospital floor design.</li>
+              <li>We found, however, that while Marble generates photorealistic spatial scenes, these scenes are not geometrically accurate. The system first diffuses a monocular panoramic view of the scene, then lifts it into 3D Gaussian Splatting — meaning the resulting world geometry depends on monocular depth estimation, which is prone to error. Geometric accuracy is essential here: clinical staff need a true sense of spaciousness, and the application needs to support reliable measurement tools. (See the figure below. The left shows the target floor plan to reconstruct, while the right shows WorldLabs' Marble output)</li>
             </ul>
             <figure class="asset-image">
-              <img src="../assets/images/spatialward/placeholder.jpg" alt="Consideration visual" onerror="this.style.display='none'" />
+              <img src="../assets/images/spatialward/detailimage7.jpg" alt="Consideration visual" onerror="this.style.display='none'" />
             </figure>
+            <ul class="body-sm consideration-desc">
+              <li>After numerous revisions, we concluded that fully automating the 2D-to-3D conversion was too ambitious for now, and reverted to a human-in-the-loop process. First, we used a PDF editing software to highlight walls in the floorplan document, then extruded them with a custom Python script and scaled the result to life size using the scale ratio specified in the floorplan. We then imported the resulting GLB model into Blender, verified its scale, and used Claude Code with the Blender MCP to texture it according to spec. This significantly accelerated model construction while ensuring the application delivers on its core promise: an interactive digital twin for hospital floor design.</li>
+            </ul>
           </div>
         </details>
 
@@ -122,29 +124,39 @@
               <li>The primary users of this application are clinicians. They are experts in their field, but with limited experience interacting with spatial media. An effective UI design is therefore crucial to minimize friction and let them express their ideas as intuitively as possible.</li>
               <li>visionOS gives us an infinite canvas — the world around us — to place UI windows and volumetric content. One might be tempted to populate the space like a summer analyst's desk. However, from prior experience building my own visionOS app, more is often counterproductive: users become distracted, the hierarchy of information grows opaque, and the cognitive load of navigating the app increases.</li>
               <li>We decided that less is more, and limited everything to a single screen. This was made possible by first fleshing out the UI wireframe and defining the content hierarchy at each stage of the app's lifecycle.</li>
-              <li>Another challenge unique to spatial interfaces is input. On a laptop, users have a physical keyboard — built-in or external — and ten fingers to type with. On a spatial computer, that keyboard becomes a virtual floating one, poked at with two index fingers, with no tactile feedback to confirm each keystroke. Since our app is designed to let clinicians move freely around an empty room, carrying a physical Bluetooth keyboard wasn't an option.</li>
+              <li>Another challenge unique to spatial interfaces is input. On a laptop, users have a physical keyboard — built-in or external — and ten fingers to type with. On a spatial computer, that keyboard becomes a virtual floating one, poked at with two index fingers, with no tactile feedback to confirm each keystroke (See image below of Apple Vision Pro's virtual keyboard). Since our app is designed to let clinicians move freely around an empty room, carrying a physical Bluetooth keyboard wasn't an option.</li>
+            </ul>
+            <figure class="asset-image">
+              <img src="../assets/images/spatialward/detailimage8.jpg" alt="Consideration visual" onerror="this.style.display='none'" />
+            </figure>
+            <ul class="body-sm consideration-desc">
               <li>Left unresolved, this would have drastically increased the time and cognitive cost of giving feedback. Voice input offered a way out. This input problem is most pronounced precisely when clinicians are prototyping and reviewing a space in an empty room — but an empty room also means minimal background noise, which is ideal for audio capture. We used visionOS's built-in SFSpeechAnalyzer to handle voice input sessions, and it turned out to offer a more natural way to give feedback than typing ever could.</li>
             </ul>
           </div>
         </details>
-<!--
+
         <details>
           <summary>
-            <span class="summary-title">Design Consideration Title</span>
+            <span class="summary-title">Understanding End-User Demand</span>
             <svg class="summary-icon" width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 6.5L9 11.5L14 6.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </summary>
           <div class="consideration-body">
-            <p class="body-sm consideration-desc">
-              Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor
-              incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud
-              exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat duis aute irure.
-            </p>
+            <ul class="body-sm consideration-desc">
+              <li>At the outset of this project, we envisioned Spatial Ward as a dedicated immersive experience on visionOS. However, after numerous discussions with our primary stakeholders — clinical staff — we realized they also wanted to observe, share opinions, and provide feedback on devices they were already familiar with, such as the iPhone and iPad. We also recognized that some of the app's advanced features, such as equipment placement, airflow simulation, and visualization of staff flow routes, could be further leveraged on a 2D screen.</li>
+              <li>We took their feedback on board and swiftly developed a companion app for Spatial Ward on iPadOS. Clinicians can now prototype across both iPad and Apple Vision Pro, viewing everything in action at full scale: bird's-eye view on iPad, and a first-person view on Vision Pro.</li>
+            </ul>
             <figure class="asset-image">
-              <img src="../assets/images/consideration-2.jpg" alt="Consideration visual" onerror="this.style.display='none'" />
+              <img src="../assets/images/spatialward/detailimage3.jpg" alt="Consideration visual" onerror="this.style.display='none'" />
             </figure>
+            <figure class="asset-image">
+              <img src="../assets/images/spatialward/detailimage4.jpg" alt="Consideration visual" onerror="this.style.display='none'" />
+            </figure>
+            <ul class="body-sm consideration-desc">
+              <li>One key consideration was ensuring that changes made on either platform don't conflict, and instead sync across devices in real time for a smooth, intuitive experience. To achieve this, we used Apple's Network framework to establish a network connection between the iPad and Apple Vision Pro to synchronize changes in real time. This opens up possibilities for cross-platform and cross-functional collaboration.</li>
+            </ul>
           </div>
         </details>
--->
+
 
         <!-- Copy a <details> block above to add more considerations -->
       </div>
