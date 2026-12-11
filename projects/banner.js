@@ -7,6 +7,13 @@
   const dotsContainer = document.getElementById('bannerDots');
   if (!slides.length || !dotsContainer) return;
 
+  // Blurred backdrop for each slide, from its own photo
+  slides.forEach(slide => {
+    // In multi-photo slides, the photo marked data-backdrop supplies the blur
+    const img = slide.querySelector('img[data-backdrop]') || slide.querySelector('img');
+    if (img) slide.style.setProperty('--slide-bg', `url("${img.src}")`);
+  });
+
   let current = 0;
   let timer;
 

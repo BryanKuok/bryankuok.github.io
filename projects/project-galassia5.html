@@ -9,15 +9,16 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="../style.css" />
   <link rel="stylesheet" href="project-detail.css" />
-  <link rel="icon" type="image/x-icon" href="../favicon.ico" />
-  <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32x32.png" />
+  <link rel="icon" href="../favicon.ico" sizes="any" />
+  <link rel="icon" type="image/svg+xml" href="../icon.svg" />
+  <link rel="apple-touch-icon" href="../apple-touch-icon.png" />
 </head>
 <body>
 
   <nav class="nav">
     <div class="nav__inner">
-      <a href="../index.html" class="nav__logo">
-        <img src="../faviconhighdef.png" alt="BK" width="30" height="30" />
+      <a href="../index.html" class="nav__logo" aria-label="Home">
+        <svg class="nav__logo-mark" viewBox="0 0 90 70" width="36" height="28" role="img" aria-label="Bryan Kuok"><circle cx="5" cy="5" r="4" style="--i:0"/><circle cx="5" cy="15" r="4" style="--i:0"/><circle cx="5" cy="25" r="4" style="--i:0"/><circle cx="5" cy="35" r="4" style="--i:0"/><circle cx="5" cy="45" r="4" style="--i:0"/><circle cx="5" cy="55" r="4" style="--i:0"/><circle cx="5" cy="65" r="4" style="--i:0"/><circle cx="15" cy="5" r="4" style="--i:1"/><circle cx="25" cy="5" r="4" style="--i:2"/><circle cx="35" cy="15" r="4" style="--i:3"/><circle cx="35" cy="25" r="4" style="--i:3"/><circle cx="15" cy="35" r="4" style="--i:1"/><circle cx="25" cy="35" r="4" style="--i:2"/><circle cx="35" cy="45" r="4" style="--i:3"/><circle cx="35" cy="55" r="4" style="--i:3"/><circle cx="15" cy="65" r="4" style="--i:1"/><circle cx="25" cy="65" r="4" style="--i:2"/><circle cx="55" cy="35" r="4" style="--i:5"/><circle cx="65" cy="25" r="4" style="--i:6"/><circle cx="65" cy="45" r="4" style="--i:6"/><circle cx="75" cy="15" r="4" style="--i:7"/><circle cx="75" cy="55" r="4" style="--i:7"/><circle cx="85" cy="5" r="4" style="--i:8"/><circle cx="85" cy="65" r="4" style="--i:8"/></svg>
       </a>
       <ul class="nav__links">
         <li><a href="../index.html">About</a></li>
@@ -35,22 +36,24 @@
     <a href="../contact.html">Contact</a>
   </div>
 
-  <main style="padding-top: var(--nav-h);">
+  <main>
 
     <!-- BANNER — auto-scrolls, loops -->
     <div class="banner">
       <div class="banner__slides">
         <div class="banner__slide">
-          <img src="../assets/images/galassia5/detailimage1.png" alt="Banner 1" onerror="this.style.display='none'" />
+          <div class="banner__trio">
+            <img src="../assets/images/galassia5/pedestal-lab.jpg" alt="The assembled pedestal in the lab, in front of window blinds" onerror="this.style.display='none'" />
+            <img src="../assets/images/galassia5/pedestal-hat.jpg" alt="The pedestal in the lab with a straw hat perched on the feed mast" onerror="this.style.display='none'" />
+            <img src="../assets/images/galassia5/pedestal-rooftop.jpg" data-backdrop alt="The pedestal with the dish fitted, on the rooftop under a blue sky" onerror="this.style.display='none'" />
+          </div>
         </div>
-        <!--
         <div class="banner__slide">
-          <img src="../assets/images/project-banner-2.jpg" alt="Banner 2" onerror="this.style.display='none'" />
+          <img src="../assets/images/galassia5/detailimage1.png" alt="Render of the Galassia-5 CubeSat in orbit above Earth" onerror="this.style.display='none'" />
         </div>
         <div class="banner__slide">
-          <img src="../assets/images/project-banner-3.jpg" alt="Banner 3" onerror="this.style.display='none'" />
+          <img src="../assets/images/galassia5/pedestal-cad.jpg" alt="CAD model of the X-Y pedestal carrying the dish and feed" onerror="this.style.display='none'" />
         </div>
-      -->
       </div>
       <div class="banner__dots" id="bannerDots"></div>
     </div>
@@ -61,17 +64,36 @@
       <div class="proj-header">
         <a href="../projects.html" class="back-link">← All Projects</a>
         <div class="proj-meta">
-          <p class="label">Mechatronics · Space Systems · Telemetry, Tracking & Command</p>
+          <p class="label">Mechanical Design · Space Systems · Ground Station</p>
           <p class="label proj-meta__sep"> | </p>
           <p class="label">2026 - Present</p>
         </div>
         <h1 class="display" style="margin-bottom: 1rem;">Galassia-5</h1>
-        <p class="body-lg" style="max-width: 600px;">
-          Galassia-5 is a 6U CubeSat built by engineering students at NUS targeted at a technology demonstration mission. It is set to launch in Q3 2027. The primary payload will be an AI-enabled imaging system and KU band radio for data transmission to ground station. However, the existing vendor-provided ground station antenna gimbal system does not meet the mission specifications.
+        <p class="body-lg" style="max-width: 640px;">
+          Galassia-5 is a 6U CubeSat built by undergraduates at NUS, headed for a sun-synchronous orbit with launch planned for Q1 2028. To talk to it, the ground station needs a dish that can follow the satellite from one horizon to the other. Over one semester, I designed, analysed and built the antenna pedestal that does this: a two-axis X-Y mount, a design almost never attempted outside space agencies and industry.
         </p>
         <div style="display:flex; gap:0.75rem; flex-wrap:wrap; margin-top:1.5rem;">
-          <a href="https://www.galassia.space" class="btn btn-primary">View Project Website</a>
-          <!--<a href="#" target="_blank" class="btn btn-ghost">GitHub →</a> -->
+          <a href="https://www.galassia.space" target="_blank" rel="noopener" class="btn btn-primary">View Project Website</a>
+        </div>
+      </div>
+
+      <!-- AT A GLANCE -->
+      <div class="stat-grid reveal">
+        <div class="stat">
+          <p class="stat__value">0.1°</p>
+          <p class="stat__label">Worst pointing error from the structure bending, a tenth of the 1° allowed</p>
+        </div>
+        <div class="stat">
+          <p class="stat__value">3.0×</p>
+          <p class="stat__label">Minimum safety factor, under self-weight and a record 91 km/h gust</p>
+        </div>
+        <div class="stat">
+          <p class="stat__value">&gt;10°</p>
+          <p class="stat__label">Reaches the whole sky above 10° elevation, with no blind spot overhead</p>
+        </div>
+        <div class="stat">
+          <p class="stat__value">S$2,456</p>
+          <p class="stat__label">Material cost, about 4% of a comparable industrial antenna</p>
         </div>
       </div>
 
@@ -79,101 +101,148 @@
       <div class="whq-grid reveal">
         <div class="whq-item">
           <p class="whq-headline">Why?</p>
-          <ol class="body-sm whq-list">
-            <li><strong>Insufficient torque-speed performance:</strong> The stepper motors exhibit strong low-speed torque but experience significant torque roll-off at higher step rates due to winding inductance limits. At the angular velocities required to track Galassia-5 CubeSat during its visibility window — particularly during high-elevation, high-angular-rate passes — the steppers operate in a regime where available torque falls below what's needed to maintain tracking, resulting in slew rate lag.</li>
-            <li><strong>Poor mechanical efficiency:</strong> The structural layout requires substantial counterweighting to balance the 10 kg satellite dish, adding dead mass that increases the rotational inertia the drive system must overcome, and constrains the system's overall mobility and mounting flexibility.</li>
-            <li><strong>Inadequate weather protection:</strong> The electronics enclosure lacks an adequate ingress protection (IP) rating, precluding rooftop mounting, which is a stated operational requirement.</li>
-          </ol>
+          <p class="body-sm">Most student and hobbyist ground stations turn their dish in azimuth (compass direction) and elevation (height above the horizon). That works until a satellite passes almost directly overhead. There, the dish has to swing its compass direction through nearly 180° in a few seconds. With a 6°/s motor, any pass higher than about 82° is lost, and the link drops exactly when the satellite is closest and the signal is strongest.</p>
         </div>
         <div class="whq-item">
           <p class="whq-headline">How?</p>
-          <ol class="body-sm whq-list">
-            <li><strong>Stepper motor replacement:</strong> Replace the stepper motors with AC motors, which maintain higher torque at the elevated rotational speeds required for satellite tracking, avoiding the torque roll-off characteristic of steppers at high step rates.</li>
-            <li><strong>Mechanical redesign:</strong> Redesign the support structure to reduce dead mass, lowering the inertial load on the drive system.</li>
-            <li><strong>Weatherproofing:</strong> Design the enclosure for environmental sealing from the outset, targeting an IP rating suitable for uncovered rooftop deployment. </li>
-          </ol>
+          <p class="body-sm">An X-Y mount tilts the dish about two horizontal axes stacked at right angles. This moves the blind spot from directly overhead to the horizon, where the signal is weak anyway. Neither axis has to spin a full circle, so cables can cross the joints directly instead of going through a costly slip ring. Standard tracking software still works, with just two short formulas to convert its directions into X and Y angles.</p>
         </div>
         <div class="whq-item">
           <p class="whq-headline">What?</p>
-          <p class="body-sm">I redesigned the gimbal system with two rotational degrees of freedom (azimuth and elevation), incorporating: 
-            <ol class="body-sm whq-list">
-              <li><strong>AC motors paried with rotary encoders </strong> that applies corrective torque in real time for precise tracking. A high-ratio gearbox is also implemented to reduce RPM for torque and provide mechanical holding torque.</li>
-              <li>A structural layout that <strong>positions the 10kg dish (the system's dominant mass) closer to the gimbal's rotational center</strong>, minimizing the moment arm and thereby the torque required to actuate and hold position. This reduces or eliminates the need for counterweighting, cutting dead mass and total system inertia.</li>
-              <li><strong>A weatherproof enclosure with appropriate sealing and ventilation </strong>for rooftop deployment, integrated into the system enclosure design from the initial CAD models.</li>
-            </ol>
-          </p>
+          <p class="body-sm">A bolted aluminium pedestal with stainless steel shafts and two zero-backlash servo actuators. It carries a 12 kg, 1 m dish and the feed above it. It had to point within 1°, move at up to 6°/s, survive rooftop weather, fit in a normal lift and cost under S$2,500. We built it, and on 8 November 2026 it moved through its full range with the dish and feed installed.</p>
         </div>
       </div>
 
-      <!-- KEY DESIGN CONSIDERATIONS — all expandable -->
-
+      <!-- KEY CHALLENGES & DESIGN CONSIDERATIONS -->
       <div class="considerations-wrap reveal">
-        <!--
-        <p class="label">Key Design Considerations</p>
+        <p class="label">Key Challenges & Design Considerations</p>
 
         <details open>
           <summary>
-            <span class="summary-title">Design Consideration Title</span>
+            <span class="summary-title">Choosing a mount with no blind spot overhead</span>
             <svg class="summary-icon" width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 6.5L9 11.5L14 6.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </summary>
           <div class="consideration-body">
-            <p class="body-sm consideration-desc">
-              Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor
-              incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud
-              exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat duis aute irure.
-            </p>
+            <ul class="body-sm consideration-desc">
+              <li>The faster a satellite crosses overhead, the faster an azimuth-elevation dish has to spin to keep up. For a satellite at 500 km, an 80° pass needs about 5°/s, an 85° pass 10°/s and an 88° pass 25°/s. With a 6°/s drive, every pass above roughly 82° has a gap in coverage, called the keyhole, right where the link should be best. The figure below shows this.</li>
+            </ul>
             <figure class="asset-image">
-              <img src="../assets/images/consideration-1.jpg" alt="Consideration visual" onerror="this.style.display='none'" />
+              <img src="../assets/images/galassia5/zenith-keyhole.png" alt="Sky plot showing the keyhole above 82 degrees, and a graph of the azimuth rate each pass needs" loading="lazy" onerror="this.style.display='none'" />
+              <figcaption>Left: the region overhead that a 6°/s azimuth drive cannot follow. Right: the azimuth speed each pass needs, against the 6°/s limit.</figcaption>
             </figure>
+            <ul class="body-sm consideration-desc">
+              <li>Fixing this on an azimuth-elevation mount means a much faster motor or a third axis, both costly. An X-Y mount avoids the problem entirely. Its blind spots sit on the horizon instead, where buildings and the atmosphere weaken the signal in any case.</li>
+              <li>X-Y mounts also save money in a less obvious way. Neither axis turns more than 180°, so there is no need for a slip ring to pass power and data through a spinning joint. A small one alone was listed at about S$740, roughly 30% of the whole budget.</li>
+              <li>To keep the control software simple, I aligned the dish's centre axis so that it passes through both rotation axes. The motor angles then map straight onto where the dish points. The only correction the tracking code needs is the dish's fixed 22° offset between its centre axis and its beam.</li>
+            </ul>
             <div class="asset-code">
-              <div class="code-label">Language · Context</div>
-              <pre><code>// Replace with your actual code snippet
-function placeholder() {
-  return "Your implementation here";
-}</code></pre>
+              <div class="code-label">Converting tracking-software output (azimuth, elevation) into X-Y angles</div>
+              <pre><code>tan(X) = sin(AZ) / tan(EL)
+sin(Y) = cos(EL) · cos(AZ)</code></pre>
             </div>
           </div>
         </details>
 
         <details>
           <summary>
-            <span class="summary-title">Design Consideration Title</span>
+            <span class="summary-title">Designing to be built on a student budget</span>
             <svg class="summary-icon" width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 6.5L9 11.5L14 6.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </summary>
           <div class="consideration-body">
-            <p class="body-sm consideration-desc">
-              Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor
-              incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud
-              exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat duis aute irure.
-            </p>
-            <div class="asset-code">
-              <div class="code-label">Language · Context</div>
-              <pre><code>// Replace with your actual code snippet
-function placeholder() {
-  return "Your implementation here";
-}</code></pre>
-            </div>
+            <ul class="body-sm consideration-desc">
+              <li>The whole structure is made from flat 20 mm aluminium 6061 plates bolted together, because that stock was already in the NUS machine shop. Flat, bolted parts are cheap to machine and easy to take apart, replace or change. Bearings, housings and cable eye bolts are off-the-shelf wherever possible.</li>
+              <li>Each axis has a shaft driven by its actuator, and a spindle in a water-resistant bearing on the other side. I gave the X-axis spindle a 20 mm hole through its centre, so the actuator's data cable runs along the axis and barely bends as the dish moves. A hollow shaft that is half its outer diameter inside still keeps about 94% of the solid shaft's stiffness.</li>
+              <li>Two ZeroErr eRob servo actuators, each with a 100:1 strain-wave gear, an absolute encoder and a brake, drive the axes. The NUS Mars Rovers team generously contributed them, which removed the single largest cost from the budget.</li>
+              <li>The pedestal has to live on a rooftop in Singapore's rain. The plate joints are sealed, the shafts have oil- and dust-resistant seals packed with marine grease, the exposed shafts are stainless steel, and a cable gland closes off the hollow shaft.</li>
+              <li>Halfway through fabrication, the team added two GNSS antennas for positioning and direction finding. Rather than stall the build, I released the design in stages. Parts the change didn't affect went to the machine shop straight away, and the GNSS mounts were 3D-printed later in weather-resistant ASA.</li>
+            </ul>
+            <figure class="asset-image">
+              <img src="../assets/images/galassia5/x-axis-shaft.jpg" alt="Annotated section of the X-axis showing the drive shaft, the spindle and its 20 mm bore" loading="lazy" onerror="this.style.display='none'" />
+              <figcaption>The X-axis: the actuator turns the drive shaft (red), while the spindle (yellow) carries the other side, with a 20 mm bore for the cable.</figcaption>
+            </figure>
+            <figure class="asset-image">
+              <img src="../assets/images/galassia5/pedestal-cad.jpg" alt="CAD model of the pedestal with dish and feed, and a close-up of the drive enclosure" loading="lazy" onerror="this.style.display='none'" />
+              <figcaption>The pedestal with the dish and feed (left), and a close-up of the drive enclosure (right).</figcaption>
+            </figure>
           </div>
         </details>
 
         <details>
           <summary>
-            <span class="summary-title">Design Consideration Title</span>
+            <span class="summary-title">Making sure it holds steady in wind and weight</span>
             <svg class="summary-icon" width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 6.5L9 11.5L14 6.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
           </summary>
           <div class="consideration-body">
-            <p class="body-sm consideration-desc">
-              Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor
-              incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud
-              exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat duis aute irure.
-            </p>
+            <ul class="body-sm consideration-desc">
+              <li>A dish only works if it points where you think it does. Any bending of the structure tilts the beam, so I ran finite element analysis (FEA) in SolidWorks to check the pedestal under its own weight and under wind.</li>
+              <li>Under gravity alone, with the dish facing straight up, the structure bends by at most 0.93 mm. That tilts the beam by about 0.1°, a tenth of the 1° allowed. The highest stress, 91.5 MPa, leaves a safety factor of 3.0 against the aluminium yielding.</li>
+              <li>Singapore's wind is gentle on average but violent in thunderstorms. I tested two cases with the dish turned to face the wind head-on: the windiest day of 2024 (24 km/h), and the strongest gust on record since 1984 (91 km/h, pushing on the dish with about 436 N). Even in the record gust, the peak stress was only 49 MPa.</li>
+              <li>A surprising result: the dish's own weight, hanging off the long support arms, is harder on the structure than the record gust. Most of the wind load travels straight down the arms into the stiff base. Since most of the pedestal is barely stressed, the next version could slim the arms into an I-beam shape, which would cut cost, weight and the load on the motors.</li>
+            </ul>
             <figure class="asset-image">
-              <img src="../assets/images/consideration-2.jpg" alt="Consideration visual" onerror="this.style.display='none'" />
+              <img src="../assets/images/galassia5/wind-fea.jpg" alt="FEA plots of stress and displacement under normal wind and a record gust" loading="lazy" onerror="this.style.display='none'" />
+              <figcaption>Stress (left) and displacement (right) under the windiest day of 2024 (top) and the strongest gust on record (bottom). Blue is low, red is high.</figcaption>
             </figure>
           </div>
         </details>
-      -->
-        <!-- Copy a <details> block above to add more considerations -->
+
+        <details>
+          <summary>
+            <span class="summary-title">Checking the motors are strong enough</span>
+            <svg class="summary-icon" width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 6.5L9 11.5L14 6.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </summary>
+          <div class="consideration-body">
+            <ul class="body-sm consideration-desc">
+              <li>The actuators were donated, so the question wasn't "which motor should we buy" but "are these two good enough?". The hardest moment for each axis is when the dish is tipped towards the horizon and its weight hangs furthest from the axis.</li>
+              <li>From the CAD model's mass properties, that worst case is 87.1 N·m on the X-axis, which carries 33.4 kg, and 57.5 N·m on the Y-axis, which carries 25.7 kg. On paper, that's level with the X actuator's rated torque and 11% above the Y actuator's.</li>
+              <li>The rated torque, though, is a lifetime figure measured with the gear's input spinning at 2,000 rpm. Ours turns at about 100 rpm at most, and only reaches the peak load briefly near the ends of travel, while the brakes hold the dish when it's parked. The fairer comparison is the permissible average-load torque, and both axes stay under it: by 38% on X and 10% on Y.</li>
+              <li>So the actuators are adequate, but the Y-axis has little margin left. That's another reason to lighten the dish support arms in the next version.</li>
+            </ul>
+          </div>
+        </details>
+
+        <details>
+          <summary>
+            <span class="summary-title">Mapping the sky without specialist software</span>
+            <svg class="summary-icon" width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 6.5L9 11.5L14 6.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </summary>
+          <div class="consideration-body">
+            <ul class="body-sm consideration-desc">
+              <li>The trade-off of an X-Y mount is that, near the horizon, the dish can hit its own pedestal. I needed a sky plot showing exactly where it can and can't point, but I didn't have the specialist software normally used to make one.</li>
+              <li>Instead, I repurposed SolidWorks' interference detection, which only reports the time at which parts collide. I drove the X-axis in 2° steps every two seconds while the Y-axis swept its full range once per step. That way, each timestamp in the collision log pins down both angles exactly.</li>
+              <li>A Python script, written with the help of Claude, converted the log into compass direction and elevation and drew a first sky plot. I then refined the edge by measuring each collision angle directly in SolidWorks, and re-ran the study until it came back with no collisions at all.</li>
+              <li>The result: the dish only loses two small patches of sky, around due north and due south, below 4° elevation. Everything above the 10° requirement is reachable. The same motion limits were then programmed into the real pedestal, and it moved through its whole range without a single collision.</li>
+            </ul>
+            <figure class="asset-image asset-image--narrow">
+              <img src="../assets/images/galassia5/sky-coverage.png" alt="Sky plot showing full coverage except two thin slivers near the north and south horizon" loading="lazy" onerror="this.style.display='none'" />
+              <figcaption>Final sky coverage, seen from the ground with north up. Green is reachable; the thin pink slivers near the north and south horizon are not.</figcaption>
+            </figure>
+          </div>
+        </details>
+
+        <details>
+          <summary>
+            <span class="summary-title">From CAD to rooftop, and what's next</span>
+            <svg class="summary-icon" width="18" height="18" viewBox="0 0 18 18" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M4 6.5L9 11.5L14 6.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </summary>
+          <div class="consideration-body">
+            <ul class="body-sm consideration-desc">
+              <li>The pedestal went from requirements to a working prototype within one semester. On 8 November 2026, the ground-station team ran a motion and link test on the rooftop with the dish and feed installed. Both axes moved through their full range and held the load, with no collisions, which confirmed the design-stage predictions on real hardware.</li>
+              <li>The materials cost S$2,456, just under the S$2,500 budget. A comparable industrial X-Y tracking antenna of the same 1 m size is listed at about S$57,600. Even with both actuators bought new, the pedestal would cost about 11% of that. In fairness, the industrial price includes the dish itself, and our design and machining time isn't costed.</li>
+              <li>Still to do: a wet run to prove the weather sealing, analysis of individual bolted joints (the FEA treated them as perfectly rigid), and slimming the dish arms to save weight and give the Y-axis motor more headroom.</li>
+            </ul>
+            <div class="asset-pair">
+              <figure class="asset-image">
+                <img src="../assets/images/galassia5/prototype-test.jpg" alt="The prototype pedestal with dish and feed during the rooftop motion test" loading="lazy" onerror="this.style.display='none'" />
+                <figcaption>The prototype during the motion and link test.</figcaption>
+              </figure>
+              <figure class="asset-image">
+                <img src="../assets/images/galassia5/prototype-rooftop.jpg" alt="The pedestal with the dish tilted, showing the 3D-printed GNSS antenna mounts" loading="lazy" onerror="this.style.display='none'" />
+                <figcaption>The dish tilted on the rooftop, with the 3D-printed GNSS antenna mounts at its rim.</figcaption>
+              </figure>
+            </div>
+          </div>
+        </details>
 
       </div>
 

@@ -9,15 +9,16 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
   <link rel="stylesheet" href="projects.css" />
-  <link rel="icon" type="image/x-icon" href="/favicon.ico" />
-  <link rel="icon" type="image/png" sizes="64x64" href="/favicon-32x32.png" />
+  <link rel="icon" href="favicon.ico" sizes="any" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
 </head>
 <body>
 
   <nav class="nav">
     <div class="nav__inner">
-      <a href="index.html" class="nav__logo">
-        <img src="faviconhighdef.png" alt="BK" width="30" height="30" />
+      <a href="index.html" class="nav__logo" aria-label="Home">
+        <svg class="nav__logo-mark" viewBox="0 0 90 70" width="36" height="28" role="img" aria-label="Bryan Kuok"><circle cx="5" cy="5" r="4" style="--i:0"/><circle cx="5" cy="15" r="4" style="--i:0"/><circle cx="5" cy="25" r="4" style="--i:0"/><circle cx="5" cy="35" r="4" style="--i:0"/><circle cx="5" cy="45" r="4" style="--i:0"/><circle cx="5" cy="55" r="4" style="--i:0"/><circle cx="5" cy="65" r="4" style="--i:0"/><circle cx="15" cy="5" r="4" style="--i:1"/><circle cx="25" cy="5" r="4" style="--i:2"/><circle cx="35" cy="15" r="4" style="--i:3"/><circle cx="35" cy="25" r="4" style="--i:3"/><circle cx="15" cy="35" r="4" style="--i:1"/><circle cx="25" cy="35" r="4" style="--i:2"/><circle cx="35" cy="45" r="4" style="--i:3"/><circle cx="35" cy="55" r="4" style="--i:3"/><circle cx="15" cy="65" r="4" style="--i:1"/><circle cx="25" cy="65" r="4" style="--i:2"/><circle cx="55" cy="35" r="4" style="--i:5"/><circle cx="65" cy="25" r="4" style="--i:6"/><circle cx="65" cy="45" r="4" style="--i:6"/><circle cx="75" cy="15" r="4" style="--i:7"/><circle cx="75" cy="55" r="4" style="--i:7"/><circle cx="85" cy="5" r="4" style="--i:8"/><circle cx="85" cy="65" r="4" style="--i:8"/></svg>
       </a>
       <ul class="nav__links">
         <li><a href="index.html">About</a></li>
@@ -35,7 +36,7 @@
     <a href="contact.html">Contact</a>
   </div>
 
-  <main style="padding-top: var(--nav-h);">
+  <main>
 
     <div class="projects-header">
       <div class="page-wrap">
@@ -49,7 +50,7 @@
     <div class="page-wrap">
       <div class="timeline">
 
-        <div class="timeline__year reveal">
+        <div class="timeline__year">
           <p class="label timeline__year-label">Active</p>
           <div class="project-grid">
 
@@ -70,9 +71,9 @@
                 <img src="assets/images/galassia5/bannerimage.webp" alt="Galassia 5" onerror="this.style.display='none'" />
               </div>
               <div class="project-card__body" style="--project-card-bg-image: url('assets/images/galassia5/bannerimage.webp');">
-                <p class="label project-card__category">Mechatronics · Space Systems · Telemetry, Tracking & Command</p>
+                <p class="label project-card__category">Mechanical Design · Space Systems · Ground Station</p>
                 <h2 class="project-card__title">Galassia-5</h2>
-                <p class="body-sm project-card__desc">Galassia-5 is a 6U CubeSat built by engineering students at NUS targeted at a technology demonstration mission. It is set to launch in Q3 2027.</p>
+                <p class="body-sm project-card__desc">A student-built X-Y antenna pedestal that lets the ground station track the Galassia-5 CubeSat straight overhead, built for about 4% of the cost of an industrial equivalent.</p>
                 <span class="project-card__arrow">→</span>
               </div>
             </a>
@@ -146,7 +147,7 @@
           </div>
         </div>
 
-        <div class="timeline__year reveal">
+        <div class="timeline__year">
           <p class="label timeline__year-label">Archive</p>
           <div class="project-grid">
 
