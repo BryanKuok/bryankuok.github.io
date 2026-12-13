@@ -89,10 +89,32 @@
 }
 
 .project-card__body {
-  padding: 1rem 1.375rem 1.375rem;
+  position: relative;
+  padding: 1.125rem 1.375rem 1.375rem;
   display: flex;
   flex-direction: column;
   flex: 1;
+}
+
+/* Part-number balloon, like a callout on an assembly drawing */
+main { counter-reset: part; }
+.project-card { counter-increment: part; }
+.project-card__body::before {
+  content: counter(part, decimal-leading-zero);
+  position: absolute;
+  top: -15px;
+  right: 1.125rem;
+  width: 30px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 1px solid var(--line-drawn);
+  background: var(--surface);
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  color: var(--text-secondary);
 }
 
 .project-card__category {
@@ -100,10 +122,9 @@
 }
 
 .project-card__title {
-  font-size: 0.9375rem;
-  font-weight: 500;
-  margin-bottom: 0.4rem;
-  line-height: 1.35;
+  font-size: 1.5rem;
+  margin-bottom: 0.35rem;
+  line-height: 1.15;
 }
 
 .project-card__desc { flex: 1; }

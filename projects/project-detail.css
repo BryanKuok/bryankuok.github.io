@@ -220,9 +220,23 @@
 }
 
 .considerations-wrap details summary .summary-title {
+  font-family: var(--font);
   font-size: 0.9375rem;
   font-weight: 500;
   letter-spacing: 0;
+}
+
+/* Number each consideration in mono: 01, 02, 03 */
+.considerations-wrap { counter-reset: item; }
+.considerations-wrap details { counter-increment: item; }
+.considerations-wrap details summary .summary-title::before {
+  content: counter(item, decimal-leading-zero);
+  display: inline-block;
+  min-width: 2.25rem;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  color: var(--text-tertiary);
 }
 
 .considerations-wrap details summary .summary-icon {
@@ -260,6 +274,25 @@
 }
 
 .asset-image--narrow { max-width: 460px; }
+
+/* Real photos sit on the page as taped prints; diagrams stay flat */
+.asset-image--print {
+  overflow: visible;
+  border: none;
+  border-radius: 3px;
+  margin: 0.75rem 0.5rem;
+  --tilt: -0.8deg;
+}
+.asset-pair .asset-image--print:nth-child(2) { --tilt: 1deg; }
+.asset-image--print {
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08), 0 14px 30px -14px rgba(0, 0, 0, 0.35);
+}
+.asset-image--print figcaption {
+  background: none;
+  border-top: none;
+  color: var(--print-text);
+  padding: 0.65rem 0.4rem 0.8rem;
+}
 
 .asset-pair {
   display: grid;
