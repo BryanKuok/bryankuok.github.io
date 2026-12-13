@@ -37,6 +37,11 @@
     });
   }
 
+  // Images can't be saved with right-click or long-press, or dragged out
+  const isPicture = (t) => t instanceof Element && t.closest('img, canvas');
+  document.addEventListener('contextmenu', (e) => { if (isPicture(e.target)) e.preventDefault(); });
+  document.addEventListener('dragstart', (e) => { if (isPicture(e.target)) e.preventDefault(); });
+
   // Logo dots settle in once; afterwards only the hover ripple runs
   const mark = document.querySelector('.nav__logo-mark');
   if (mark) setTimeout(() => mark.classList.add('settled'), 1400);
