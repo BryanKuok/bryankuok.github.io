@@ -44,25 +44,25 @@
 .project-card {
   display: flex;
   flex-direction: column;
-  background: var(--glass-bg);
-  border: 1px solid var(--glass-border);
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   overflow: hidden;
   isolation: isolate;
-  box-shadow: var(--glass-highlight), var(--glass-shadow);
+  box-shadow: var(--shadow);
   transition:
-    transform 0.6s var(--ease-soft),
-    box-shadow 0.6s var(--ease-soft);
+    transform 0.5s var(--ease-soft),
+    box-shadow 0.5s var(--ease-soft);
   cursor: pointer;
   position: relative;
 }
 
 .project-card:hover {
-  transform: translateY(-4px);
-  box-shadow: var(--glass-highlight), var(--glass-shadow-lg);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-lg);
 }
 
-.project-card:active { transform: translateY(-2px) scale(0.995); }
+.project-card:active { transform: scale(0.995); }
 
 .project-card__image {
   width: 100%;
@@ -76,10 +76,10 @@
 .project-card__image img {
   width: 100%; height: 100%;
   object-fit: cover;
-  transition: transform 1.2s var(--ease-soft);
+  transition: transform 1s var(--ease-soft);
 }
 
-.project-card:hover .project-card__image img { transform: scale(1.04); }
+.project-card:hover .project-card__image img { transform: scale(1.02); }
 
 .project-card__image-fallback {
   position: absolute; inset: 0;
@@ -88,47 +88,11 @@
   color: var(--text-tertiary);
 }
 
-/* Text panel with inverted image backdrop + frosted glass */
 .project-card__body {
-  position: relative;
-  z-index: 1;
   padding: 1rem 1.375rem 1.375rem;
   display: flex;
   flex-direction: column;
   flex: 1;
-  overflow: hidden;
-  border-radius: 0 0 calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px);
-}
-
-/* Inverted image bleeding into text zone */
-.project-card__body::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: var(--project-card-bg-image);
-  background-size: cover;
-  background-position: center bottom;
-  filter: blur(18px) saturate(1.5) brightness(1.15);
-  transform: scale(1.15) scaleY(-1);
-  z-index: 0;
-  opacity: 0.6;
-}
-
-/* Frosted glass over the inverted image */
-.project-card__body::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: var(--card-body-bg);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  z-index: 1;
-}
-
-/* Text sits above both layers */
-.project-card__body > * {
-  position: relative;
-  z-index: 2;
 }
 
 .project-card__category {
@@ -156,12 +120,11 @@
   color: var(--text-tertiary);
   border-radius: 50%;
   background: var(--rule-light);
-  transition: transform 0.5s var(--ease-soft), color 0.3s, background 0.3s;
+  transition: transform 0.4s var(--ease-soft), color 0.3s;
 }
 
 .project-card:hover .project-card__arrow {
-  transform: translateX(4px);
-  background: var(--glass-bg-strong);
+  transform: translateX(3px);
   color: var(--text-primary);
 }
 

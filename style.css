@@ -13,36 +13,28 @@
 
   --radius-sm:    10px;
   --radius-md:    16px;
-  --radius-lg:    24px;
-  --radius-xl:    32px;
+  --radius-lg:    18px;
+  --radius-xl:    22px;
   --radius-pill:  999px;
 
   --nav-h:        56px;
   --nav-top:      0.75rem;
   --nav-clear:    calc(var(--nav-h) + var(--nav-top));
-  --nav-mobile-bg: rgba(255, 255, 255, 0.72);
 
   --font: 'DM Sans', system-ui, -apple-system, sans-serif;
 
   --ease-out:  cubic-bezier(0.16, 1, 0.3, 1);
   --ease-soft: cubic-bezier(0.22, 1, 0.36, 1);
 
-  /* Frosted glass */
-  --glass-bg:        rgba(255, 255, 255, 0.55);
-  --glass-bg-strong: rgba(255, 255, 255, 0.72);
-  --glass-border:    rgba(255, 255, 255, 0.75);
-  --glass-edge:      rgba(0, 0, 0, 0.06);
-  --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.9);
-  --glass-shadow:    0 1px 2px rgba(0, 0, 0, 0.03), 0 12px 32px -12px rgba(30, 40, 60, 0.12);
-  --glass-shadow-lg: 0 2px 4px rgba(0, 0, 0, 0.03), 0 24px 48px -16px rgba(30, 40, 60, 0.18);
-  --glass-blur:      blur(22px) saturate(160%);
+  /* Surfaces: solid and quiet. Only the nav is translucent. */
+  --border:       rgba(0, 0, 0, 0.07);
+  --border-subtle:rgba(0, 0, 0, 0.05);
+  --surface-hover:#FBFBF9;
+  --shadow:       0 1px 2px rgba(0, 0, 0, 0.04);
+  --shadow-lg:    0 1px 2px rgba(0, 0, 0, 0.04), 0 12px 28px -14px rgba(0, 0, 0, 0.14);
 
-  /* Ambient colour behind the glass */
-  --orb-1: rgba(140, 180, 255, 0.5);
-  --orb-2: rgba(255, 190, 160, 0.42);
-  --orb-3: rgba(190, 160, 255, 0.4);
-
-  --card-body-bg: rgba(255, 255, 255, 0.7);
+  --nav-bg:       rgba(255, 255, 255, 0.78);
+  --nav-blur:     blur(20px) saturate(180%);
 
   interpolate-size: allow-keywords;
 }
@@ -57,32 +49,15 @@
     --accent:        #EFEFED;
     --rule:          rgba(255, 255, 255, 0.08);
     --rule-light:    rgba(255, 255, 255, 0.05);
-    --nav-mobile-bg: rgba(28, 28, 32, 0.6);
 
-    --glass-bg:        rgba(255, 255, 255, 0.045);
-    --glass-bg-strong: rgba(30, 30, 34, 0.7);
-    --glass-border:    rgba(255, 255, 255, 0.09);
-    --glass-edge:      rgba(255, 255, 255, 0.04);
-    --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.08);
-    --glass-shadow:    0 1px 2px rgba(0, 0, 0, 0.3), 0 16px 40px -16px rgba(0, 0, 0, 0.6);
-    --glass-shadow-lg: 0 2px 4px rgba(0, 0, 0, 0.3), 0 28px 56px -18px rgba(0, 0, 0, 0.7);
-
-    --orb-1: rgba(70, 110, 220, 0.22);
-    --orb-2: rgba(200, 110, 80, 0.14);
-    --orb-3: rgba(130, 90, 220, 0.18);
-
-    --card-body-bg:  rgba(22, 22, 26, 0.72);
+    --surface-hover: #1F1F23;
+    --border:        rgba(255, 255, 255, 0.08);
+    --border-subtle: rgba(255, 255, 255, 0.05);
+    --shadow:        0 1px 2px rgba(0, 0, 0, 0.3);
+    --shadow-lg:     0 1px 2px rgba(0, 0, 0, 0.3), 0 16px 32px -16px rgba(0, 0, 0, 0.6);
+    --nav-bg:        rgba(26, 26, 29, 0.72);
   }
 
-  .project-card__body::after {
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-  }
-
-  .project-card__body::before {
-    opacity: 0.5;
-    filter: blur(18px) saturate(1.4) brightness(0.6);
-  }
 }
 
 /* ============================================================
@@ -101,9 +76,8 @@ body {
   min-height: 100vh;
 }
 
-/* Fade content in on load. Kept off <body> and not held after it ends,
-   because an opacity effect on an ancestor disables backdrop blur. */
-main, footer { animation: page-in 0.8s var(--ease-soft) backwards; }
+/* Fade content in on load. Kept off <body> so the nav's blur keeps working. */
+main, footer { animation: page-in 0.6s var(--ease-soft) backwards; }
 img { display: block; max-width: 100%; }
 a { color: inherit; text-decoration: none; }
 ul { list-style: none; }
@@ -121,38 +95,6 @@ main { padding-top: calc(var(--nav-clear) + 0.75rem); }
 @keyframes page-in {
   from { opacity: 0; }
   to   { opacity: 1; }
-}
-
-/* ============================================================
-   AMBIENT BACKGROUND — soft colour for the glass to catch
-   ============================================================ */
-body::before {
-  content: '';
-  position: fixed;
-  inset: -20vmax;
-  z-index: -1;
-  pointer-events: none;
-  background:
-    radial-gradient(38vmax 38vmax at 12% 18%, var(--orb-1), transparent 70%),
-    radial-gradient(34vmax 34vmax at 88% 30%, var(--orb-2), transparent 70%),
-    radial-gradient(42vmax 42vmax at 55% 95%, var(--orb-3), transparent 70%);
-  animation: ambient-drift 40s ease-in-out infinite alternate;
-  will-change: transform;
-}
-
-@keyframes ambient-drift {
-  0%   { transform: translate3d(0, 0, 0) rotate(0deg); }
-  50%  { transform: translate3d(2vmax, -1.5vmax, 0) rotate(4deg); }
-  100% { transform: translate3d(-2vmax, 1.5vmax, 0) rotate(-3deg); }
-}
-
-/* Reusable frosted-glass surface */
-.glass {
-  background: var(--glass-bg);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
-  border: 1px solid var(--glass-border);
-  box-shadow: var(--glass-highlight), var(--glass-shadow);
 }
 
 /* ============================================================
@@ -197,7 +139,7 @@ body::before {
 }
 
 /* ============================================================
-   NAV — floating glass pill
+   NAV — floating pill, the one translucent surface
    ============================================================ */
 .nav {
   position: fixed;
@@ -208,15 +150,15 @@ body::before {
   height: var(--nav-h);
   z-index: 100;
   border-radius: var(--radius-pill);
-  background: var(--glass-bg-strong);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
-  border: 1px solid var(--glass-border);
-  box-shadow: var(--glass-highlight), var(--glass-shadow);
-  transition: box-shadow 0.5s var(--ease-soft), background 0.5s var(--ease-soft);
+  background: var(--nav-bg);
+  backdrop-filter: var(--nav-blur);
+  -webkit-backdrop-filter: var(--nav-blur);
+  border: 1px solid var(--border);
+  box-shadow: none;
+  transition: box-shadow 0.4s var(--ease-soft);
 }
 
-.nav.scrolled { box-shadow: var(--glass-highlight), var(--glass-shadow-lg); }
+.nav.scrolled { box-shadow: var(--shadow-lg); }
 
 .nav__inner {
   margin: 0 auto;
@@ -244,6 +186,8 @@ body::before {
 /* Dot-matrix BK mark: dots settle in on load, ripple left to right on hover */
 .nav__logo-mark {
   display: block;
+  width: 26px;
+  height: auto;
   overflow: visible;
 }
 
@@ -290,9 +234,7 @@ body::before {
 .nav__links a:hover { color: var(--text-primary); background: var(--rule-light); }
 .nav__links a.active {
   color: var(--text-primary);
-  background: var(--glass-bg-strong);
-  border-color: var(--glass-edge);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  background: var(--rule-light);
 }
 
 .nav__hamburger {
@@ -326,16 +268,16 @@ body::before {
   top: calc(var(--nav-clear) + 0.5rem);
   left: 0.75rem;
   right: 0.75rem;
-  background: var(--nav-mobile-bg);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
-  border: 1px solid var(--glass-border);
+  background: var(--nav-bg);
+  backdrop-filter: var(--nav-blur);
+  -webkit-backdrop-filter: var(--nav-blur);
+  border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   padding: 0.5rem;
   flex-direction: column;
   gap: 0.125rem;
   z-index: 99;
-  box-shadow: var(--glass-highlight), var(--glass-shadow-lg);
+  box-shadow: var(--shadow-lg);
 
   opacity: 0;
   visibility: hidden;
@@ -361,7 +303,7 @@ body::before {
   transition: background 0.25s var(--ease-soft), color 0.25s var(--ease-soft);
 }
 .nav__mobile a:hover { background: var(--rule-light); color: var(--text-primary); }
-.nav__mobile a.active { color: var(--text-primary); background: var(--glass-bg-strong); }
+.nav__mobile a.active { color: var(--text-primary); background: var(--rule-light); }
 
 /* ============================================================
    LAYOUT
@@ -386,18 +328,16 @@ body::before {
 details { border-bottom: 1px solid var(--rule); }
 details:last-of-type { border-bottom: none; }
 
-/* Top-level sections become frosted glass cards */
+/* Top-level sections sit on quiet cards */
 .page-wrap > details {
-  background: var(--glass-bg);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
-  border: 1px solid var(--glass-border);
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  box-shadow: var(--glass-highlight), var(--glass-shadow);
+  box-shadow: var(--shadow);
   padding: 0 2rem;
   margin-bottom: 1rem;
 }
-.page-wrap > details:last-of-type { border-bottom: 1px solid var(--glass-border); }
+.page-wrap > details:last-of-type { border-bottom: 1px solid var(--border); }
 
 details summary {
   display: flex;
@@ -481,29 +421,21 @@ details[open]::details-content {
   appearance: none;
 }
 
-.btn:hover { transform: translateY(-1px); }
-.btn:active { transform: translateY(0) scale(0.98); transition-duration: 0.1s; }
+.btn:active { transform: scale(0.98); transition-duration: 0.1s; }
 
 .btn-primary {
   background: var(--accent);
   color: var(--bg);
-  box-shadow: 0 6px 18px -8px rgba(0, 0, 0, 0.4);
 }
-.btn-primary:hover {
-  background: color-mix(in srgb, var(--accent) 85%, var(--bg));
-  box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.45);
-}
+.btn-primary:hover { background: color-mix(in srgb, var(--accent) 85%, var(--bg)); }
 .btn-primary:disabled { opacity: 0.6; cursor: default; transform: none; }
 
 .btn-ghost {
-  background: var(--glass-bg);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
+  background: var(--surface);
   color: var(--text-secondary);
-  border-color: var(--glass-border);
-  box-shadow: var(--glass-highlight), 0 1px 2px rgba(0, 0, 0, 0.04);
+  border-color: var(--border);
 }
-.btn-ghost:hover { color: var(--text-primary); background: var(--glass-bg-strong); }
+.btn-ghost:hover { color: var(--text-primary); background: var(--surface-hover); }
 
 /* ============================================================
    SOCIAL LINKS
@@ -521,37 +453,30 @@ details[open]::details-content {
   gap: 0.5rem;
   font-size: 0.8125rem;
   color: var(--text-secondary);
-  background: var(--glass-bg);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
-  border: 1px solid var(--glass-border);
-  box-shadow: var(--glass-highlight), 0 1px 2px rgba(0, 0, 0, 0.04);
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: var(--radius-pill);
   padding: 0.5rem 1rem;
-  transition: color 0.3s var(--ease-soft), background 0.3s var(--ease-soft), transform 0.4s var(--ease-soft), box-shadow 0.4s var(--ease-soft);
+  transition: color 0.25s var(--ease-soft), background 0.25s var(--ease-soft);
 }
 
 .social-link:hover {
   color: var(--text-primary);
-  background: var(--glass-bg-strong);
-  transform: translateY(-1px);
-  box-shadow: var(--glass-highlight), var(--glass-shadow);
+  background: var(--surface-hover);
 }
 .social-link svg { width: 14px; height: 14px; flex-shrink: 0; }
 
 /* ============================================================
-   SCROLL REVEAL — gentle rise + soft focus
+   SCROLL REVEAL — a short, quiet rise
    ============================================================ */
 html.js .reveal {
   opacity: 0;
-  transform: translateY(14px);
-  filter: blur(4px);
+  transform: translateY(8px);
   transition:
-    opacity 0.9s var(--ease-soft),
-    transform 0.9s var(--ease-soft),
-    filter 0.9s var(--ease-soft);
+    opacity 0.7s var(--ease-soft),
+    transform 0.7s var(--ease-soft);
 }
-html.js .reveal.visible { opacity: 1; transform: none; filter: none; }
+html.js .reveal.visible { opacity: 1; transform: none; }
 
 /* ============================================================
    FOOTER
@@ -596,5 +521,5 @@ footer { margin-top: 3rem; }
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
-  html .reveal { opacity: 1; transform: none; filter: none; }
+  html .reveal { opacity: 1; transform: none; }
 }

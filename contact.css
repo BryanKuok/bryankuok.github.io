@@ -20,22 +20,19 @@
   gap: 1rem;
   padding: 1rem 1.25rem;
   min-width: 0;
-  background: var(--glass-bg);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
-  border: 1px solid var(--glass-border);
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  box-shadow: var(--glass-highlight), 0 1px 2px rgba(0,0,0,0.04);
-  transition: transform 0.5s var(--ease-soft), box-shadow 0.5s var(--ease-soft), background 0.3s;
+  box-shadow: none;
+  transition: background 0.25s var(--ease-soft), border-color 0.25s var(--ease-soft);
 }
 
 .contact-link > div { min-width: 0; }
 .contact-link__value { overflow-wrap: anywhere; }
 
 .contact-link:hover {
-  transform: translateY(-2px);
-  background: var(--glass-bg-strong);
-  box-shadow: var(--glass-highlight), var(--glass-shadow);
+  background: var(--surface-hover);
+  border-color: color-mix(in srgb, var(--text-primary) 14%, transparent);
 }
 
 .contact-link svg {
@@ -65,12 +62,10 @@
   top: calc(var(--nav-clear) + 1.5rem);
   min-width: 0;
   padding: 2rem;
-  background: var(--glass-bg);
-  backdrop-filter: var(--glass-blur);
-  -webkit-backdrop-filter: var(--glass-blur);
-  border: 1px solid var(--glass-border);
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: var(--radius-xl);
-  box-shadow: var(--glass-highlight), var(--glass-shadow-lg);
+  box-shadow: var(--shadow-lg);
 }
 
 .contact-intro {
@@ -93,9 +88,9 @@
 .field__input {
   width: 100%;
   padding: 0.625rem 0.875rem;
-  border: 1px solid var(--glass-edge);
+  border: 1px solid var(--border-subtle);
   border-radius: 14px;
-  background: var(--glass-bg-strong);
+  background: var(--surface-hover);
   font-family: var(--font);
   font-size: 0.9375rem;
   color: var(--text-primary);
