@@ -1,0 +1,19 @@
+/* ============================================================
+   404 — page not found, with the dot sketchpad
+   ============================================================ */
+.lost { padding-top: 4rem; padding-bottom: 2rem; }
+
+.lost .display { margin: 0.75rem 0 1rem; }
+
+.lost__text { max-width: 520px; }
+
+.lost__pad {
+  margin-top: 2.5rem;
+  padding: clamp(1rem, 3vw, 1.75rem);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+}
+
+.lost__home { margin-top: 2rem; }

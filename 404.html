@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Page not found · Bryan Kuok</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/style.css?v=20261213h" />
+  <link rel="stylesheet" href="/sketchpad.css?v=20261213h" />
+  <link rel="stylesheet" href="/404.css?v=20261213h" />
+  <link rel="icon" href="/favicon.ico" sizes="any" />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+</head>
+<body>
+
+  <nav class="nav">
+    <div class="nav__inner">
+      <a href="/index.html" class="nav__logo" aria-label="Home">
+        <svg class="nav__logo-mark" viewBox="0 0 90 70" width="36" height="28" role="img" aria-label="Bryan Kuok"><circle cx="5" cy="5" r="4" style="--i:0"/><circle cx="5" cy="15" r="4" style="--i:0"/><circle cx="5" cy="25" r="4" style="--i:0"/><circle cx="5" cy="35" r="4" style="--i:0"/><circle cx="5" cy="45" r="4" style="--i:0"/><circle cx="5" cy="55" r="4" style="--i:0"/><circle cx="5" cy="65" r="4" style="--i:0"/><circle cx="15" cy="5" r="4" style="--i:1"/><circle cx="25" cy="5" r="4" style="--i:2"/><circle cx="35" cy="15" r="4" style="--i:3"/><circle cx="35" cy="25" r="4" style="--i:3"/><circle cx="15" cy="35" r="4" style="--i:1"/><circle cx="25" cy="35" r="4" style="--i:2"/><circle cx="35" cy="45" r="4" style="--i:3"/><circle cx="35" cy="55" r="4" style="--i:3"/><circle cx="15" cy="65" r="4" style="--i:1"/><circle cx="25" cy="65" r="4" style="--i:2"/><circle cx="55" cy="35" r="4" style="--i:5"/><circle cx="65" cy="25" r="4" style="--i:6"/><circle cx="65" cy="45" r="4" style="--i:6"/><circle cx="75" cy="15" r="4" style="--i:7"/><circle cx="75" cy="55" r="4" style="--i:7"/><circle cx="85" cy="5" r="4" style="--i:8"/><circle cx="85" cy="65" r="4" style="--i:8"/></svg>
+      </a>
+      <ul class="nav__links">
+        <li><a href="/index.html">About</a></li>
+        <li><a href="/projects.html">Projects</a></li>
+        <li><a href="/contact.html">Contact</a></li>
+      </ul>
+      <button class="nav__hamburger" aria-label="Toggle menu" aria-expanded="false">
+        <span></span><span></span><span></span>
+      </button>
+    </div>
+  </nav>
+  <div class="nav__mobile">
+    <a href="/index.html">About</a>
+    <a href="/projects.html">Projects</a>
+    <a href="/contact.html">Contact</a>
+  </div>
+
+  <main>
+    <section class="lost page-wrap">
+      <p class="label">Error 404</p>
+      <h1 class="display">This page doesn’t exist.</h1>
+      <p class="body-lg lost__text">The link may be broken, or the page may have moved. While you’re here, draw something: click or drag to light up the dots.</p>
+
+      <div class="lost__pad" id="sketch"></div>
+
+      <a href="/index.html" class="btn btn-primary lost__home">← Back to home</a>
+    </section>
+  </main>
+
+  <footer>
+    <div class="page-wrap footer">
+      <p class="footer__name">© 2026 Bryan Kuok Zi Wei</p>
+      <p class="footer__motto">Life, Liberty and the pursuit of Happiness.</p>
+    </div>
+  </footer>
+
+  <script src="/nav.js?v=20261213h"></script>
+  <script src="/sketchpad.js?v=20261213h"></script>
+  <script>DotSketch.mount(document.getElementById('sketch'));</script>
+</body>
+</html>

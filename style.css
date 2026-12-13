@@ -219,6 +219,11 @@ main { padding-top: calc(var(--nav-clear) + 0.75rem); }
   animation: dot-ripple 0.7s var(--ease-soft) calc(var(--i) * 40ms);
 }
 
+/* Repeated logo taps: a quicker ripple hints that something is coming */
+.nav__logo.tapped .nav__logo-mark circle {
+  animation: dot-ripple 0.5s var(--ease-soft) calc(var(--i) * 25ms);
+}
+
 @keyframes dot-in {
   from { opacity: 0; transform: scale(0.3); }
 }

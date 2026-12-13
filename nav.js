@@ -56,6 +56,108 @@
   });
 
   // ------------------------------------------------------------
+  // Hidden: tap the logo five times quickly to unlock the dot
+  // sketchpad. Taps are remembered for a few seconds across page
+  // loads, because on other pages each tap goes home first.
+  // ------------------------------------------------------------
+  const logo = document.querySelector('.nav__logo');
+  const scriptSrc = document.currentScript ? document.currentScript.src : '';
+  const assetBase = scriptSrc.replace(/nav\.js(\?.*)?$/, '');
+  const assetVer = scriptSrc.includes('?') ? '?' + scriptSrc.split('?')[1] : '';
+  const TAPS = 'logo-taps', TAP_WINDOW = 4000, TAPS_NEEDED = 5;
+
+  function readTaps() {
+    try { return JSON.parse(sessionStorage.getItem(TAPS) || '[]'); } catch (e) { return []; }
+  }
+  function writeTaps(t) {
+    try { sessionStorage.setItem(TAPS, JSON.stringify(t)); } catch (e) { /* ignore */ }
+  }
+
+  function nudgeLogo() {
+    logo.classList.remove('tapped');
+    void logo.offsetWidth; // restart the animation
+    logo.classList.add('tapped');
+    setTimeout(() => logo.classList.remove('tapped'), 900);
+  }
+
+  function load(tag, attrs) {
+    return new Promise((resolve, reject) => {
+      const el = Object.assign(document.createElement(tag), attrs);
+      el.onload = resolve;
+      el.onerror = reject;
+      document.head.appendChild(el);
+    });
+  }
+
+  let secret = null;
+  async function unlockSketchpad() {
+    if (!window.DotSketch) {
+      await Promise.all([
+        load('link', { rel: 'stylesheet', href: assetBase + 'sketchpad.css' + assetVer }),
+        load('script', { src: assetBase + 'sketchpad.js' + assetVer }),
+      ]);
+    }
+    if (!secret || !secret.isConnected) {
+      secret = document.createElement('dialog');
+      secret.className = 'secret';
+      secret.setAttribute('aria-labelledby', 'secret-title');
+      secret.innerHTML = `
+        <div class="secret__head">
+          <div>
+            <h2 class="secret__title" id="secret-title">You found the dot sketchpad.</h2>
+            <p class="secret__text">Click or drag to light up dots.</p>
+          </div>
+          <button type="button" class="secret__close" aria-label="Close sketchpad">×</button>
+        </div>
+        <div class="secret__pad"></div>`;
+      document.body.appendChild(secret);
+      secret.querySelector('.secret__close').addEventListener('click', () => secret.close());
+      // Clicking the dimmed backdrop closes it too
+      secret.addEventListener('click', (e) => { if (e.target === secret) secret.close(); });
+      secret.showModal();
+      window.DotSketch.mount(secret.querySelector('.secret__pad'));
+    } else {
+      secret.showModal();
+    }
+  }
+
+  if (logo) {
+    const samePage = () => {
+      try {
+        const strip = (p) => p.replace(/index\.html$/, '');
+        return strip(new URL(logo.href, location.href).pathname) === strip(location.pathname);
+      } catch (e) { return false; }
+    };
+
+    logo.addEventListener('click', (e) => {
+      const now = Date.now();
+      const taps = readTaps().filter(t => now - t < TAP_WINDOW);
+      taps.push(now);
+
+      if (taps.length >= TAPS_NEEDED) {
+        e.preventDefault();
+        writeTaps([]);
+        nudgeLogo();
+        closeMenu();
+        unlockSketchpad().catch(() => { /* if it can't load, the logo just stays a logo */ });
+        return;
+      }
+      writeTaps(taps);
+
+      // Already home: stay put and scroll up instead of reloading
+      if (samePage()) {
+        e.preventDefault();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+      if (taps.length >= 3) nudgeLogo();
+    });
+
+    // Arriving mid-sequence from another page: keep the hint going
+    const pending = readTaps().filter(t => Date.now() - t < TAP_WINDOW);
+    if (pending.length >= 3) nudgeLogo();
+  }
+
+  // ------------------------------------------------------------
   // Scroll reveal — gentle, staggered among siblings
   // ------------------------------------------------------------
   const autoReveal = [
