@@ -24,12 +24,10 @@
   --font:       'DM Sans', system-ui, -apple-system, sans-serif;
   --font-serif: 'Instrument Serif', Georgia, 'Times New Roman', serif;
   --font-mono:  'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
-  --font-hand:  'Caveat', 'Bradley Hand', cursive;
 
   /* Notebook: graph paper, a warm pen colour, blue ink for handwriting */
   --grid-line:    rgba(60, 90, 160, 0.065);
   --pen:          #E2553A;
-  --ink:          #2F4F9E;
   --print-paper:  #FFFFFF;
   --print-text:   #66625A;
   --line-drawn:   rgba(26, 26, 26, 0.55);
@@ -542,8 +540,8 @@ footer { margin-top: 3rem; }
 /* ============================================================
    ENGINEER'S NOTEBOOK
    Graph paper (engineering), monospace labels (software),
-   serif headings and margin notes (liberal arts), a status
-   light and part balloons (hardware), a drawing title block.
+   serif headings (liberal arts), a status light and part
+   balloons (hardware).
    ============================================================ */
 
 /* Graph paper with a little grain */
@@ -664,36 +662,6 @@ main { counter-reset: sheet; }
   to   { clip-path: inset(0 0 0 0); }
 }
 
-/* Footnotes, for the asides */
-.fn-ref {
-  font-family: var(--font-mono);
-  font-size: 0.625em;
-  vertical-align: super;
-  line-height: 0;
-  color: var(--pen);
-  margin-left: 0.1em;
-}
-.footnote {
-  display: flex;
-  gap: 0.6rem;
-  margin-top: 1.25rem;
-  padding-top: 0.75rem;
-  max-width: 320px;
-  border-top: 1px solid var(--rule);
-  font-family: var(--font-serif);
-  font-style: italic;
-  font-size: 1.0625rem;
-  line-height: 1.4;
-  color: var(--text-secondary);
-}
-.footnote span {
-  font-family: var(--font-mono);
-  font-style: normal;
-  font-size: 0.625rem;
-  color: var(--pen);
-  padding-top: 0.2rem;
-}
-
 /* Photos as taped prints, whole photo, never cropped */
 .print {
   position: relative;
@@ -708,6 +676,8 @@ main { counter-reset: sheet; }
   height: auto;
   border-radius: 1px;
 }
+.print:not(:has(figcaption)) { padding-bottom: 8px; }
+
 .print::before {
   content: '';
   position: absolute;
@@ -728,44 +698,21 @@ main { counter-reset: sheet; }
   background: none;
   border: none;
 }
-.print .hand-caption {
-  font-family: var(--font-hand);
-  font-size: 1.3rem;
-  line-height: 1.15;
-  text-align: center;
-  color: var(--ink);
-  padding: 0.55rem 0.25rem 0.7rem;
-}
 
-/* Footer as a technical-drawing title block */
-.title-block {
-  display: grid;
-  grid-template-columns: 1.4fr 1fr 1fr 1fr;
-  gap: 1px;
-  background: var(--line-drawn);
-  border: 1px solid var(--line-drawn);
+/* Footer: a quiet signature */
+.footer {
+  border-top: 1px solid var(--rule);
+  align-items: baseline;
+}
+.footer__name {
   font-family: var(--font-mono);
-  font-size: 0.75rem;
-  color: var(--text-secondary);
+  font-size: 0.6875rem;
+  letter-spacing: 0.02em;
 }
-.title-block > div {
-  background: var(--bg);
-  padding: 0.5rem 0.75rem 0.6rem;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.title-block small {
-  display: block;
-  margin-bottom: 0.15rem;
-  font-size: 0.5625rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+.footer .footer__motto {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 0.9375rem;
   color: var(--text-tertiary);
 }
-.title-block__wide { grid-column: span 2; font-family: var(--font); }
 
-.footer { display: block; border-top: none; }
-
-@media (max-width: 640px) {
-  .title-block { grid-template-columns: 1fr 1fr; }
-}
