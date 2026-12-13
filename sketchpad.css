@@ -18,6 +18,12 @@
   margin-top: 1.25rem;
 }
 .sketch__bar .btn { padding: 0.5rem 1rem; }
+/* Colours on the left, actions kept together on the right */
+.sketch__actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-left: auto;
+}
 
 /* Colour swatches */
 .sketch__colors {
@@ -41,17 +47,6 @@
 .sketch__swatch:hover { transform: scale(1.1); }
 .sketch__swatch[aria-checked="true"] {
   box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px var(--text-primary);
-}
-
-.sketch__hint {
-  margin-left: auto;
-  font-family: var(--font-mono);
-  font-size: 0.6875rem;
-  color: var(--text-tertiary);
-}
-
-@media (max-width: 560px) {
-  .sketch__hint { display: none; }
 }
 
 /* ---- The pop-up when the logo easter egg is unlocked ---- */

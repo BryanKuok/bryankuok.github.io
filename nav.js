@@ -104,7 +104,7 @@
       secret.innerHTML = `
         <div class="secret__head">
           <div>
-            <h2 class="secret__title" id="secret-title">You found the dot sketchpad.</h2>
+            <h2 class="secret__title" id="secret-title">You found the dot sketchpad!</h2>
             <p class="secret__text">Click or drag to light up dots.</p>
           </div>
           <button type="button" class="secret__close" aria-label="Close sketchpad">×</button>

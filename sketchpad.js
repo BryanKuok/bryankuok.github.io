@@ -33,10 +33,11 @@
         <div class="sketch__bar">
           <div class="sketch__colors" role="radiogroup" aria-label="Dot colour">${swatches}
           </div>
-          <button type="button" class="btn btn-ghost" data-act="clear">Clear</button>
-          <button type="button" class="btn btn-ghost" data-act="invert">Invert</button>
-          <button type="button" class="btn btn-ghost" data-act="save">Save image</button>
-          <span class="sketch__hint">click · drag · arrows + space</span>
+          <div class="sketch__actions">
+            <button type="button" class="btn btn-ghost" data-act="clear">Clear</button>
+            <button type="button" class="btn btn-ghost" data-act="invert">Invert</button>
+            <button type="button" class="btn btn-ghost" data-act="save">Save image</button>
+          </div>
         </div>
       </div>`;
 
