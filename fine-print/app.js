@@ -1,0 +1,831 @@
+/* ============================================================
+   FINE PRINT — turn an iPhone photo into a card with its shot data.
+   Everything runs in the browser: the photo is never uploaded.
+
+   Photo first: a quiet frame and a small credit line, in the spirit
+   of a "Shot on iPhone" credit, so the picture is what people look at.
+   ============================================================ */
+(() => {
+  'use strict';
+
+  const SANS  = '"Inter", system-ui, -apple-system, sans-serif';
+
+  /* ------------------------------------------------------------
+     EXIF READER — JPEG (APP1) and HEIF/HEIC (Exif item), no libraries
+     ------------------------------------------------------------ */
+  const isTiffAt = (u8, i) =>
+    (u8[i] === 0x49 && u8[i + 1] === 0x49 && u8[i + 2] === 0x2A && u8[i + 3] === 0x00) ||
+    (u8[i] === 0x4D && u8[i + 1] === 0x4D && u8[i + 2] === 0x00 && u8[i + 3] === 0x2A);
+
+  function findTiff(u8) {
+    if (isTiffAt(u8, 0)) return 0;
+    if (u8[0] === 0xFF && u8[1] === 0xD8) {
+      let p = 2;
+      while (p + 4 < u8.length && u8[p] === 0xFF) {
+        const marker = u8[p + 1];
+        if (marker === 0xDA || marker === 0xD9) break;
+        const len = (u8[p + 2] << 8) | u8[p + 3];
+        if (marker === 0xE1 && u8[p + 4] === 0x45 && u8[p + 5] === 0x78 && isTiffAt(u8, p + 10)) return p + 10;
+        p += 2 + len;
+      }
+    }
+    // HEIF: the Exif item holds "Exif\0\0" then a TIFF header
+    for (let i = 0; i < u8.length - 10; i++) {
+      if (u8[i] === 0x45 && u8[i + 1] === 0x78 && u8[i + 2] === 0x69 && u8[i + 3] === 0x66 &&
+          u8[i + 4] === 0 && u8[i + 5] === 0 && isTiffAt(u8, i + 6)) return i + 6;
+    }
+    return -1;
+  }
+
+  function readExif(buffer) {
+    const u8 = new Uint8Array(buffer);
+    const t = findTiff(u8);
+    if (t < 0) return {};
+    const dv = new DataView(buffer);
+    const le = u8[t] === 0x49;
+    const ok = (o, n) => t + o >= 0 && t + o + n <= u8.length;
+    const u16 = (o) => dv.getUint16(t + o, le);
+    const u32 = (o) => dv.getUint32(t + o, le);
+    const i32 = (o) => dv.getInt32(t + o, le);
+    const SIZE = { 1: 1, 2: 1, 3: 2, 4: 4, 5: 8, 7: 1, 9: 4, 10: 8 };
+
+    function ifd(off) {
+      const out = {};
+      if (!off || !ok(off, 2)) return out;
+      const n = u16(off);
+      for (let i = 0; i < n; i++) {
+        const e = off + 2 + i * 12;
+        if (!ok(e, 12)) break;
+        const tag = u16(e), type = u16(e + 2), count = u32(e + 4);
+        const size = (SIZE[type] || 0) * count;
+        if (!size) continue;
+        const vo = size <= 4 ? e + 8 : u32(e + 8);
+        if (!ok(vo, size)) continue;
+        let v;
+        if (type === 2) {
+          v = '';
+          for (let j = 0; j < count; j++) { const c = u8[t + vo + j]; if (!c) break; v += String.fromCharCode(c); }
+          v = v.trim();
+        } else if (type === 3) {
+          v = count === 1 ? u16(vo) : Array.from({ length: count }, (_, j) => u16(vo + j * 2));
+        } else if (type === 4) {
+          v = count === 1 ? u32(vo) : Array.from({ length: count }, (_, j) => u32(vo + j * 4));
+        } else if (type === 9) {
+          v = i32(vo);
+        } else if (type === 5 || type === 10) {
+          const r = (j) => {
+            const a = type === 5 ? u32(vo + j * 8) : i32(vo + j * 8);
+            const b = type === 5 ? u32(vo + j * 8 + 4) : i32(vo + j * 8 + 4);
+            return b ? a / b : 0;
+          };
+          v = count === 1 ? r(0) : Array.from({ length: count }, (_, j) => r(j));
+        } else continue;
+        out[tag] = v;
+      }
+      return out;
+    }
+
+    if (u16(2) !== 42) return {};
+    const ifd0 = ifd(u32(4));
+    const exif = ifd0[0x8769] ? ifd(ifd0[0x8769]) : {};
+    const gps  = ifd0[0x8825] ? ifd(ifd0[0x8825]) : {};
+    const first = (v) => Array.isArray(v) ? v[0] : v;
+    const dms = (v, ref) => {
+      if (!Array.isArray(v) || v.length < 3) return null;
+      const deg = v[0] + v[1] / 60 + v[2] / 3600;
+      return (ref === 'S' || ref === 'W') ? -deg : deg;
+    };
+    const lat = dms(gps[2], gps[1]), lon = dms(gps[4], gps[3]);
+
+    return {
+      make: ifd0[0x010F] || '',
+      model: ifd0[0x0110] || '',
+      exposure: first(exif[0x829A]),
+      fnumber: first(exif[0x829D]),
+      iso: first(exif[0x8827]),
+      bias: exif[0x9204],
+      dateTime: exif[0x9003] || exif[0x9004] || ifd0[0x0132] || '',
+      focal: first(exif[0x920A]),
+      focal35: first(exif[0xA405]),
+      zoom: first(exif[0xA404]),
+      lensSpec: exif[0xA432],
+      lensModel: exif[0xA434] || '',
+      gps: (lat != null && lon != null && (lat || lon)) ? { lat, lon } : null,
+    };
+  }
+
+  /* ------------------------------------------------------------
+     FORMATTING — written the way the iPhone Photos info sheet shows it
+     ------------------------------------------------------------ */
+  const num = (n, dp) => String(+n.toFixed(dp));
+
+  // "iPhone 18 Pro back triple camera 6.86mm f/1.48" → "Main Camera — 24 mm ƒ1.48",
+  // as the Photos app shows it. The lens's own 35mm-equivalent focal length is the
+  // shot's equivalent focal length divided by any digital zoom (crop) used.
+  function lensLabel(ex) {
+    const s = ex.lensModel || '';
+    const apple = /apple/i.test(ex.make) || /iphone|ipad/i.test(ex.model);
+    if (!apple) return s;
+    const spec = Array.isArray(ex.lensSpec) ? ex.lensSpec : [];
+    const mm = parseFloat((/([\d.]+)\s*mm/i.exec(s) || [])[1]) || spec[0] || ex.focal || 0;
+    const f = parseFloat((/f\/?\s*([\d.]+)/i.exec(s) || [])[1]) || spec[2] || ex.fnumber || 0;
+    const ap = f ? ` ƒ${num(f, 2)}` : '';
+    if (/front/i.test(s)) return `Front Camera${ap ? ' —' + ap : ''}`;
+    // Native equivalent focal length of the lens itself
+    let eq = 0;
+    if (ex.focal35 && ex.focal && mm && Math.abs(ex.focal - mm) < 0.3) {
+      eq = ex.focal35 / (ex.zoom && ex.zoom > 1 ? ex.zoom : 1);
+    }
+    if (!eq && mm) eq = mm < 3.2 ? 13 : mm < 8 ? 24 : mm < 12 ? 77 : 120;
+    if (!eq) return s;
+    eq = Math.round(eq);
+    const name = eq <= 16 ? 'Ultra Wide Camera' : eq <= 30 ? 'Main Camera' : 'Telephoto Camera';
+    return `${name} — ${eq} mm${ap}`;
+  }
+
+  function deviceLabel(ex) {
+    const make = (ex.make || '').trim(), model = (ex.model || '').trim();
+    if (!model) return make;
+    if (!make || model.toLowerCase().startsWith(make.toLowerCase().split(' ')[0])) return model;
+    return `${make.replace(/\s*(corporation|co\.?,? ?ltd\.?|inc\.?)$/i, '')} ${model}`;
+  }
+
+  function fromExif(ex) {
+    const f = ex.focal35 || ex.focal;
+    const t = ex.exposure;
+    let date = '';
+    const m = /^(\d{4}):(\d{2}):(\d{2})[ T](\d{2}):(\d{2})/.exec(ex.dateTime || '');
+    if (m && m[1] !== '0000') date = `${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}`;
+    const apple = /apple/i.test(ex.make) || /iphone|ipad/i.test(ex.model);
+    const device = apple ? (ex.model || '').trim() : deviceLabel(ex);
+    return {
+      credit: device ? `Shot on ${device}` : '',
+      lens: lensLabel(ex),
+      focal: f ? `${ex.focal35 ? Math.round(f) : num(f, 1)} mm` : '',
+      aperture: ex.fnumber ? `ƒ${num(ex.fnumber, 2)}` : '',
+      shutter: t ? (t >= 1 ? `${num(t, 1)} s` : `1/${Math.round(1 / t)} s`) : '',
+      iso: ex.iso ? String(ex.iso) : '',
+      ev: typeof ex.bias === 'number' ? `${ex.bias > 0 ? '+' : ''}${num(ex.bias, 1)} ev` : '',
+      date,
+    };
+  }
+
+  const formatGps = ({ lat, lon }) =>
+    `${Math.abs(lat).toFixed(4)}° ${lat >= 0 ? 'N' : 'S'}, ${Math.abs(lon).toFixed(4)}° ${lon >= 0 ? 'E' : 'W'}`;
+
+  const parseDate = (s) => {
+    const m = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2}))?/.exec(s || '');
+    return m ? new Date(+m[1], m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0)) : null;
+  };
+  const pad = (n) => String(n).padStart(2, '0');
+  const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const fmt = {
+    day:   (d) => DAYS[d.getDay()],
+    long:  (d) => `${MONTHS[d.getMonth()]} ${d.getDate()}, ${d.getFullYear()}`,
+    short: (d) => `${MONTHS[d.getMonth()].slice(0, 3)} ${d.getDate()}, ${d.getFullYear()}`,
+    time:  (d) => `${(d.getHours() % 12) || 12}:${pad(d.getMinutes())} ${d.getHours() < 12 ? 'AM' : 'PM'}`,
+    iso:   (d) => `${d.getFullYear()}.${pad(d.getMonth() + 1)}.${pad(d.getDate())}`,
+    stamp: (d) => `'${String(d.getFullYear()).slice(2)} ${pad(d.getMonth() + 1)} ${pad(d.getDate())}`,
+  };
+
+  /* ------------------------------------------------------------
+     DRAWING HELPERS — card layouts are in units, 1000 wide
+     ------------------------------------------------------------ */
+  function dims(src) { return { w: src.naturalWidth || src.width, h: src.naturalHeight || src.height }; }
+
+  function rr(ctx, x, y, w, h, r) {
+    r = Math.max(0, Math.min(r, w / 2, h / 2));
+    ctx.beginPath();
+    if (ctx.roundRect) { ctx.roundRect(x, y, w, h, r); return; }
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  const HAS_LS = 'letterSpacing' in CanvasRenderingContext2D.prototype;
+  const fontOf = (o, size) => `${o.weight || 400} ${size}px ${SANS}`;
+
+  // One line of text, shrunk to fit `max` if given. Returns its width.
+  function text(ctx, str, x, y, o) {
+    if (!str) return 0;
+    let size = o.size;
+    ctx.font = fontOf(o, size);
+    if (HAS_LS) ctx.letterSpacing = `${o.ls || 0}px`;
+    if (o.max) while (ctx.measureText(str).width > o.max && size > 6) { size *= 0.95; ctx.font = fontOf(o, size); }
+    ctx.fillStyle = o.color;
+    ctx.textAlign = o.align || 'left';
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillText(str, x, y);
+    const w = ctx.measureText(str).width;
+    if (HAS_LS) ctx.letterSpacing = '0px';
+    return w;
+  }
+  function measure(ctx, str, o) {
+    if (!str) return 0;
+    ctx.font = fontOf(o, o.size);
+    if (HAS_LS) ctx.letterSpacing = `${o.ls || 0}px`;
+    const w = ctx.measureText(str).width;
+    if (HAS_LS) ctx.letterSpacing = '0px';
+    return w;
+  }
+
+  // The photo, with optional rounded corners and a soft shadow
+  function drawPhoto(ctx, src, p, S) {
+    ctx.save();
+    if (S.lift) {
+      const k = ctx.getTransform().a;
+      ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = 50 * k; ctx.shadowOffsetY = 18 * k;
+      rr(ctx, p.x, p.y, p.w, p.h, S.photoR); ctx.fillStyle = '#000'; ctx.fill();
+      ctx.shadowColor = 'transparent';
+    }
+    rr(ctx, p.x, p.y, p.w, p.h, S.photoR);
+    ctx.clip();
+    ctx.drawImage(src, p.x, p.y, p.w, p.h);
+    ctx.restore();
+  }
+
+  // A soft blurred copy of the photo covering W×H. The photo is shrunk in steps to
+  // a tiny image, then enlarged again by doubling, which comes out smooth with no
+  // blocky patches in every browser. Returns its average brightness.
+  function blurCover(ctx, src, W, H) {
+    const { w: iw, h: ih } = dims(src);
+    const scale = Math.max(W / iw, H / ih), sw = W / scale, sh = H / scale;
+    const step = (from, w, h) => {
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h));
+      const x = c.getContext('2d', { willReadFrequently: true });
+      x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
+      return [c, x];
+    };
+    const ratio = H / W, tw = 12;
+    let [c, x] = step(null, 96, 96 * ratio);
+    x.drawImage(src, (iw - sw) / 2, (ih - sh) / 2, sw, sh, 0, 0, c.width, c.height);
+    const [tiny, t] = step(null, tw, tw * ratio);
+    t.drawImage(c, 0, 0, tiny.width, tiny.height);
+    let cur = tiny;
+    while (cur.width < 384) {
+      const [n, nx] = step(null, cur.width * 2, cur.height * 2);
+      nx.drawImage(cur, 0, 0, n.width, n.height);
+      cur = n;
+    }
+    ctx.save();
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(cur, -W * 0.06, -H * 0.06, W * 1.12, H * 1.12);
+    ctx.restore();
+    const d = t.getImageData(0, 0, tiny.width, tiny.height).data;
+    let sum = 0;
+    for (let i = 0; i < d.length; i += 4) sum += d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11;
+    return sum / (d.length / 4) / 255;
+  }
+
+  /* ------------------------------------------------------------
+     BACKGROUNDS — paint the whole canvas; return the brightness text sits on
+     ------------------------------------------------------------ */
+  const LOOKS = {
+    light: { name: 'White', paint(ctx, W, H) { ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, W, H); return 1; } },
+    dark:  { name: 'Black', paint(ctx, W, H) { ctx.fillStyle = '#0E0E0F'; ctx.fillRect(0, 0, W, H); return 0; } },
+    blur:  { name: 'Blur', lift: true, paint(ctx, W, H, src) {
+      const l = blurCover(ctx, src, W, H);
+      // A light veil keeps the credit readable over any colour
+      ctx.fillStyle = l > 0.6 ? 'rgba(255,255,255,0.28)' : 'rgba(0,0,0,0.3)';
+      ctx.fillRect(0, 0, W, H);
+      return l > 0.6 ? Math.min(1, l + 0.15) : l * 0.7;
+    } },
+  };
+
+  /* ------------------------------------------------------------
+     STYLES — layout(aspect, v) → { h, photo } in units; draw(ctx, L, src, v, S)
+     Type is small and quiet on purpose: the photo is the subject.
+     ------------------------------------------------------------ */
+  const T = {
+    credit: { size: 24, weight: 500 },
+    specs:  { size: 18, weight: 400, ls: 0.3 },
+    meta:   { size: 16, weight: 400, ls: 0.2 },
+  };
+
+  const STYLES = [
+    {
+      id: 'centered', name: 'Centered',
+      lines(v) {
+        return [
+          v.credit && { t: v.credit, o: T.credit, c: 'ink', lh: 34 },
+          v.specs && { t: v.specs, o: T.specs, c: 'muted', lh: 30 },
+          v.meta && { t: v.meta, o: T.meta, c: 'faint', lh: 26 },
+        ].filter(Boolean);
+      },
+      layout(a, v) {
+        const m = 48, pw = 1000 - m * 2, ph = pw / a;
+        const lines = this.lines(v);
+        const block = lines.length ? 44 + lines.reduce((t, l) => t + l.lh, 0) + 40 : m;
+        return { h: m + ph + block, lines, photo: { x: m, y: m, w: pw, h: ph } };
+      },
+      draw(ctx, L, src, v, S) {
+        drawPhoto(ctx, src, L.photo, S);
+        let y = L.photo.y + L.photo.h + 44;
+        for (const l of L.lines) {
+          y += l.lh;
+          text(ctx, l.t, 500, y - 8, { ...l.o, color: S[l.c], align: 'center', max: 880 });
+        }
+      },
+    },
+    {
+      id: 'split', name: 'Split',
+      layout(a, v) {
+        const m = 40, pw = 1000 - m * 2, ph = pw / a;
+        const any = v.credit || v.specs || v.meta;
+        const bar = !any ? m : (v.credit && v.meta) || (v.specs && v.meta && !v.credit) ? 118 : 96;
+        return { h: m + ph + bar, m, bar, photo: { x: m, y: m, w: pw, h: ph } };
+      },
+      draw(ctx, L, src, v, S) {
+        drawPhoto(ctx, src, L.photo, S);
+        const top = L.photo.y + L.photo.h, lx = L.m + 2, rx = 1000 - L.m - 2;
+        const two = L.bar > 100;
+        const y1 = top + (two ? 52 : 57), y2 = top + 84;
+        const right = v.credit ? v.specs : '';
+        const rw = Math.min(520, measure(ctx, right, T.specs));
+        text(ctx, right, rx, y1, { ...T.specs, color: S.muted, align: 'right', max: 520 });
+        const max = rx - lx - (rw ? rw + 40 : 0);
+        if (v.credit) {
+          text(ctx, v.credit, lx, y1, { ...T.credit, color: S.ink, max });
+          if (v.meta) text(ctx, v.meta, lx, y2, { ...T.meta, color: S.faint, max });
+        } else {
+          // No credit: settings take the left side
+          text(ctx, v.specs, lx, y1, { ...T.specs, color: S.muted, max: rx - lx });
+          if (v.meta) text(ctx, v.meta, lx, v.specs ? y2 : y1, { ...T.meta, color: S.faint, max: rx - lx });
+        }
+      },
+    },
+    {
+      id: 'onphoto', name: 'On photo', bleed: true,
+      layout(a) { const ph = 1000 / a; return { h: ph, photo: { x: 0, y: 0, w: 1000, h: ph } }; },
+      draw(ctx, L, src, v, S) {
+        const p = L.photo, b = p.y + p.h;
+        ctx.save();
+        rr(ctx, p.x, p.y, p.w, p.h, S.photoR); ctx.clip();
+        ctx.drawImage(src, p.x, p.y, p.w, p.h);
+        const lines = [
+          v.meta && [v.meta, T.meta, 0.72],
+          v.specs && [v.specs, T.specs, 0.82],
+          v.credit && [v.credit, T.credit, 1],
+        ].filter(Boolean);
+        if (lines.length) {
+          // A gentle shade, only as tall as the text needs
+          const gh = Math.min(p.h, 90 + lines.length * 40);
+          const g = ctx.createLinearGradient(0, b - gh, 0, b);
+          g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.38)');
+          ctx.fillStyle = g; ctx.fillRect(p.x, b - gh, p.w, gh);
+          let y = b - 40;
+          for (const [t, o, a] of lines) {
+            text(ctx, t, 44, y, { ...o, color: `rgba(255,255,255,${a})`, max: 912 });
+            y -= o === T.credit ? 36 : 30;
+          }
+        }
+        ctx.restore();
+      },
+    },
+  ];
+  const styleById = Object.fromEntries(STYLES.map((t) => [t.id, t]));
+
+  /* ------------------------------------------------------------
+     STATE
+     ------------------------------------------------------------ */
+  const state = {
+    full: null, prev: null, name: 'photo', url: null,
+    style: 'centered', look: 'light', shape: 0, ratio: 0,
+    show: {
+      credit: true, by: true, lens: false,
+      focal: true, aperture: true, shutter: true, iso: true, ev: false,
+      date: false, time: false, location: false,
+    },
+    d: { credit: '', by: '', lens: '', focal: '', aperture: '', shutter: '', iso: '', ev: '', date: '', location: '' },
+    gps: null,
+  };
+
+  // What goes on the card, after the switches
+  function view() {
+    const { d, show } = state;
+    const on = (k) => (show[k] && (d[k] || '').trim()) || '';
+    const by = on('by');
+    const credit = [on('credit'), by && `by ${by}`].filter(Boolean).join(' ');
+    const specs = [on('focal'), on('aperture'), on('shutter'), on('iso') && `ISO ${on('iso')}`, on('ev')].filter(Boolean).join('    ');
+    const when = parseDate(d.date);
+    const meta = [
+      on('lens'),
+      on('location'),
+      show.date && when ? fmt.long(when) : '',
+      show.time && when ? fmt.time(when) : '',
+    ].filter(Boolean).join('  ·  ');
+    return { credit, specs, meta };
+  }
+
+  /* ------------------------------------------------------------
+     RENDER
+     ------------------------------------------------------------ */
+  const CARD_R = [0, 44];   // card corners: square, rounded rectangle
+  const PHOTO_R = [0, 12];  // the photo's corners follow the card's
+
+  function renderTo(canvas, src, { maxLong, maxArea = 16e6, native = false, style = state.style }) {
+    const sty = styleById[style], look = LOOKS[state.look];
+    const v = view();
+    const { w: iw, h: ih } = dims(src);
+    const L = sty.layout(iw / ih, v);
+    let cw = 1000, ch = L.h, ox = 0, oy = 0;
+    if (state.ratio) {
+      const padK = sty.bleed ? 1 : 1.06;
+      const gw = 1000 * padK, gh = L.h * padK;
+      if (gw / gh > state.ratio) { cw = gw; ch = gw / state.ratio; } else { ch = gh; cw = gh * state.ratio; }
+      ox = (cw - 1000) / 2; oy = (ch - L.h) / 2;
+    }
+    let s = native ? Math.max(iw / L.photo.w, 2400 / Math.max(cw, ch)) : maxLong / Math.max(cw, ch);
+    s = Math.min(s, maxLong / Math.max(cw, ch), Math.sqrt(maxArea / (cw * ch)));
+    const W = Math.max(1, Math.round(cw * s)), H = Math.max(1, Math.round(ch * s));
+    canvas.width = W; canvas.height = H;
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.save();
+    const R = CARD_R[state.shape];
+    if (R) { rr(ctx, 0, 0, W, H, R * s); ctx.clip(); }
+    const lum = look.paint(ctx, W, H, state.prev || src);
+    const dark = lum < 0.55;
+    const S = {
+      photoR: sty.bleed && !state.ratio ? 0 : PHOTO_R[state.shape],
+      lift: look.lift && !(sty.bleed && !state.ratio),
+      ink:   dark ? 'rgba(255,255,255,0.94)' : 'rgba(17,17,17,0.92)',
+      muted: dark ? 'rgba(255,255,255,0.62)' : 'rgba(17,17,17,0.56)',
+      faint: dark ? 'rgba(255,255,255,0.46)' : 'rgba(17,17,17,0.42)',
+    };
+    ctx.setTransform(s, 0, 0, s, ox * s, oy * s);
+    sty.draw(ctx, L, src, v, S);
+    ctx.restore();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    return canvas;
+  }
+
+  /* ------------------------------------------------------------
+     APP UI
+     ------------------------------------------------------------ */
+  const $ = (sel) => document.querySelector(sel);
+  const app = document.body;
+  const fileInput = $('#file');
+  const preview = $('#preview');
+  const stage = $('#stage');
+  const status = $('#status');
+  const saveBtn = $('#save');
+
+  /* ---- Style tiles with live thumbnails ---- */
+  const thumbs = {};
+  STYLES.forEach((t) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'tile';
+    b.setAttribute('aria-pressed', String(state.style === t.id));
+    const c = document.createElement('canvas');
+    c.setAttribute('aria-hidden', 'true');
+    const n = document.createElement('span');
+    n.textContent = t.name;
+    b.append(c, n);
+    b.addEventListener('click', () => {
+      state.style = t.id;
+      $('#styles').querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+      changed();
+    });
+    $('#styles').append(b);
+    thumbs[t.id] = c;
+  });
+
+  /* ---- Segmented controls ---- */
+  function seg(el, name, options, get, set) {
+    el.classList.add('seg');
+    el.setAttribute('role', 'radiogroup');
+    options.forEach(([val, label, icon]) => {
+      const l = document.createElement('label');
+      const i = document.createElement('input');
+      i.type = 'radio'; i.name = name; i.value = String(val);
+      i.checked = get() === val;
+      i.addEventListener('change', () => { set(val); changed(); });
+      const s = document.createElement('span');
+      if (icon) s.insertAdjacentHTML('beforeend', icon);
+      const t = document.createElement('b');
+      t.textContent = label;
+      s.append(t);
+      l.append(i, s);
+      el.append(l);
+    });
+  }
+  const dot = (fill) => `<i class="seg__dot" style="background:${fill}"></i>`;
+  seg($('#look'), 'look', [
+    ['light', 'White', dot('#fff')], ['dark', 'Black', dot('#0E0E0F')], ['blur', 'Blur', dot('linear-gradient(135deg,#7B4F8E,#EE8A5E)')],
+  ], () => state.look, (v) => { state.look = v; });
+  const cornerIcon = (r) => `<svg viewBox="0 0 22 16" width="22" height="16" aria-hidden="true"><rect x="1.5" y="1.5" width="19" height="13" rx="${r}" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>`;
+  seg($('#shape'), 'shape', [[0, 'Square', cornerIcon(0)], [1, 'Rounded', cornerIcon(4.5)]], () => state.shape, (v) => { state.shape = v; });
+  seg($('#ratio'), 'ratio', [[0, 'Original'], [1, '1:1'], [0.8, '4:5'], [0.5625, '9:16']], () => state.ratio, (v) => { state.ratio = v; });
+
+  /* ---- Details: one row per item, its value plus a switch ---- */
+  const ROWS = [
+    ['Credit', [
+      ['credit', 'Shot on', 'Shot on iPhone'],
+      ['by', 'By', 'Your name'],
+    ]],
+    ['Camera settings', [
+      ['focal', 'Focal length', '24 mm'],
+      ['aperture', 'Aperture', 'ƒ1.8'],
+      ['shutter', 'Shutter speed', '1/60 s'],
+      ['iso', 'ISO', '250'],
+      ['ev', 'Exposure', '0 ev'],
+      ['lens', 'Lens', 'Main Camera — 24 mm ƒ1.48'],
+    ]],
+    ['When & where', [
+      ['date', 'Date', '', 'datetime-local'],
+      ['time', 'Time', null],
+      ['location', 'Location', 'Where was this?', 'gps'],
+    ]],
+  ];
+  const rows = {}, switches = {}, inputs = {};
+  let gpsBtn = null, timeHint = null;
+
+  ROWS.forEach(([group, items]) => {
+    const g = document.createElement('fieldset');
+    g.className = 'group';
+    const lg = document.createElement('legend');
+    lg.textContent = group;
+    g.append(lg);
+    items.forEach(([key, label, placeholder, kind]) => {
+      const row = document.createElement('div');
+      row.className = 'field';
+      const sw = document.createElement('label');
+      sw.className = 'switch';
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.checked = state.show[key];
+      cb.setAttribute('aria-label', `Show ${label.toLowerCase()} on the card`);
+      cb.addEventListener('change', () => { state.show[key] = cb.checked; changed(); });
+      sw.append(cb, document.createElement('span'));
+
+      const body = document.createElement('div');
+      body.className = 'field__body';
+      const name = document.createElement('span');
+      name.className = 'field__label';
+      name.textContent = label;
+      body.append(name);
+
+      if (placeholder !== null) {
+        const inp = document.createElement('input');
+        inp.className = 'field__input';
+        inp.type = kind === 'datetime-local' ? 'datetime-local' : 'text';
+        inp.placeholder = placeholder;
+        inp.setAttribute('aria-label', label);
+        if (key === 'iso') inp.inputMode = 'numeric';
+        inp.addEventListener('input', () => {
+          state.d[key] = inp.value;
+          if (inp.value.trim() && !state.show[key]) { state.show[key] = true; cb.checked = true; }
+          changed();
+        });
+        inputs[key] = inp;
+        if (kind === 'gps') {
+          const wrap = document.createElement('div');
+          wrap.className = 'field__inline';
+          gpsBtn = document.createElement('button');
+          gpsBtn.type = 'button';
+          gpsBtn.className = 'chip-btn';
+          gpsBtn.textContent = 'Use GPS';
+          gpsBtn.hidden = true;
+          gpsBtn.addEventListener('click', () => {
+            if (!state.gps) return;
+            state.d.location = inp.value = formatGps(state.gps);
+            state.show.location = cb.checked = true;
+            changed();
+          });
+          wrap.append(inp, gpsBtn);
+          body.append(wrap);
+        } else body.append(inp);
+      } else {
+        timeHint = document.createElement('span');
+        timeHint.className = 'field__hint';
+        body.append(timeHint);
+      }
+      row.append(body, sw);
+      g.append(row);
+      rows[key] = row; switches[key] = cb;
+    });
+    $('#fields').append(g);
+  });
+
+  function syncFields() {
+    for (const [k, row] of Object.entries(rows)) {
+      const val = k === 'time' ? state.d.date : state.d[k];
+      row.classList.toggle('is-empty', !String(val || '').trim());
+      row.classList.toggle('is-off', !state.show[k]);
+    }
+    const when = parseDate(state.d.date);
+    timeHint.textContent = when ? fmt.time(when) : 'Set a date first';
+  }
+  const fillInputs = () => Object.entries(inputs).forEach(([k, el]) => { el.value = state.d[k] || ''; });
+
+  /* ---- Drawing ---- */
+  let frame = 0, thumbTimer = 0;
+  function changed() {
+    if (ready) resetSave();
+    syncFields();
+    draw();
+  }
+  function draw({ thumbsToo = true } = {}) {
+    if (!state.prev) return;
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(() => {
+      const box = stage.getBoundingClientRect();
+      const long = Math.min(2400, Math.round(Math.max(box.width, box.height, 480) * Math.min(devicePixelRatio || 1, 2)));
+      renderTo(preview, state.prev, { maxLong: long });
+    });
+    if (thumbsToo) { clearTimeout(thumbTimer); thumbTimer = setTimeout(drawThumbs, 200); }
+  }
+  function drawThumbs() {
+    if (!state.prev) return;
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    STYLES.forEach((t) => renderTo(thumbs[t.id], state.prev, { maxLong: Math.round(200 * dpr), style: t.id }));
+  }
+
+  let toastTimer = 0;
+  function setStatus(msg, isError) {
+    clearTimeout(toastTimer);
+    status.textContent = msg || '';
+    status.classList.toggle('is-error', !!isError);
+    status.hidden = !msg;
+    if (msg && !isError && app.classList.contains('is-ready')) toastTimer = setTimeout(() => { status.hidden = true; }, 6000);
+  }
+
+  function scaleDown(src, maxLong) {
+    const { w, h } = dims(src);
+    const k = Math.min(1, maxLong / Math.max(w, h));
+    const c = document.createElement('canvas');
+    c.width = Math.round(w * k); c.height = Math.round(h * k);
+    const x = c.getContext('2d');
+    x.imageSmoothingQuality = 'high';
+    x.drawImage(src, 0, 0, c.width, c.height);
+    return c;
+  }
+
+  async function useImage(full, data, gps, name) {
+    state.full = full;
+    state.prev = scaleDown(full, 2400);
+    state.gps = gps;
+    state.name = name;
+    // Everything comes from the new photo; only your name carries over
+    state.d = { credit: '', lens: '', focal: '', aperture: '', shutter: '', iso: '', ev: '', date: '', location: '', ...data, by: state.d.by };
+    fillInputs();
+    gpsBtn.hidden = !gps;
+    await fontsReady;
+    app.classList.add('is-ready');
+    preview.hidden = false;
+    saveBtn.disabled = false;
+    changed();
+  }
+
+  async function loadFile(file) {
+    if (!file) return;
+    const heic = /hei[cf]/i.test(file.type) || /\.hei[cf]$/i.test(file.name);
+    if (!file.type.startsWith('image/') && !heic) { setStatus('That file isn’t a photo.', true); return; }
+    setStatus('Reading your photo…');
+    let ex = {};
+    try { ex = readExif(await file.arrayBuffer()); } catch { ex = {}; }
+    if (state.url) URL.revokeObjectURL(state.url);
+    state.url = URL.createObjectURL(file);
+    const img = new Image();
+    img.src = state.url;
+    try {
+      await img.decode();
+    } catch {
+      setStatus(heic
+        ? 'This browser can’t open HEIF photos. Open this page in Safari on your iPhone or Mac, or export the photo as a JPEG.'
+        : 'Couldn’t open that photo.', true);
+      return;
+    }
+    const data = fromExif(ex);
+    await useImage(img, data, ex.gps, file.name.replace(/\.[^.]+$/, '') || 'photo');
+    const found = [data.credit, data.focal, data.aperture, data.shutter, data.iso].filter(Boolean).length;
+    setStatus(found ? '' : 'This photo has no camera details saved in it. You can type them in under Details.');
+  }
+
+  fileInput.addEventListener('change', () => { loadFile(fileInput.files[0]); fileInput.value = ''; });
+  document.querySelectorAll('[data-pick]').forEach((b) => b.addEventListener('click', () => fileInput.click()));
+
+  let dragDepth = 0;
+  document.addEventListener('dragenter', (e) => {
+    if (![...(e.dataTransfer?.types || [])].includes('Files')) return;
+    e.preventDefault(); dragDepth++; app.classList.add('is-dragging');
+  });
+  document.addEventListener('dragover', (e) => { if (dragDepth) e.preventDefault(); });
+  document.addEventListener('dragleave', () => { if (dragDepth && --dragDepth === 0) app.classList.remove('is-dragging'); });
+  document.addEventListener('drop', (e) => {
+    if (!dragDepth) return;
+    e.preventDefault(); dragDepth = 0; app.classList.remove('is-dragging');
+    loadFile(e.dataTransfer.files[0]);
+  });
+
+  /* ---- Sample photo, so the styles can be tried without one ---- */
+  function sampleImage() {
+    const W = 1600, H = 1200;
+    const c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    const x = c.getContext('2d');
+    const sky = x.createLinearGradient(0, 0, 0, H * 0.68);
+    sky.addColorStop(0, '#1F2A55'); sky.addColorStop(0.45, '#7B4F8E');
+    sky.addColorStop(0.78, '#EE8A5E'); sky.addColorStop(1, '#FFD49A');
+    x.fillStyle = sky; x.fillRect(0, 0, W, H);
+    const sun = x.createRadialGradient(1060, 790, 0, 1060, 790, 320);
+    sun.addColorStop(0, 'rgba(255,246,210,1)'); sun.addColorStop(0.28, 'rgba(255,226,160,0.9)'); sun.addColorStop(1, 'rgba(255,200,140,0)');
+    x.fillStyle = sun; x.fillRect(0, 0, W, H);
+    const hill = (color, base, amp, seed) => {
+      x.beginPath(); x.moveTo(0, H);
+      for (let i = 0; i <= W; i += 8) x.lineTo(i, base - Math.sin(i / 230 + seed) * amp - Math.sin(i / 97 + seed * 2) * amp * 0.35);
+      x.lineTo(W, H); x.closePath(); x.fillStyle = color; x.fill();
+    };
+    hill('#6A4372', 760, 46, 1);
+    hill('#43294F', 830, 38, 4);
+    const sea = x.createLinearGradient(0, 860, 0, H);
+    sea.addColorStop(0, '#2B1C3A'); sea.addColorStop(1, '#120C1C');
+    x.fillStyle = sea; x.fillRect(0, 860, W, H - 860);
+    x.fillStyle = 'rgba(255,220,160,0.55)';
+    for (let i = 0; i < 26; i++) {
+      const w = 260 - i * 7 + (i % 3) * 30;
+      x.fillRect(1060 - w / 2 + ((i * 37) % 40) - 20, 880 + i * 12, w, 3);
+    }
+    return c;
+  }
+  $('#sample').addEventListener('click', async () => {
+    setStatus('');
+    await useImage(sampleImage(), {
+      credit: 'Shot on iPhone 18 Pro', lens: 'Main Camera — 24 mm ƒ1.48', focal: '84 mm', aperture: 'ƒ1.8',
+      shutter: '1/60 s', iso: '250', ev: '0 ev', date: '2026-12-18T10:01',
+    }, { lat: 1.2868, lon: 103.8545 }, 'sample');
+  });
+
+  /* ---- Saving ---- */
+  const coarse = matchMedia('(pointer: coarse)').matches;
+  let ready = null;
+  const saveLabel = saveBtn.textContent;
+
+  function download(file) {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(file);
+    a.download = file.name;
+    document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  }
+  async function deliver(file) {
+    if (coarse && navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file] });
+    else download(file);
+  }
+  function resetSave() { ready = null; saveBtn.textContent = saveLabel; saveBtn.disabled = !state.full; }
+
+  saveBtn.addEventListener('click', async () => {
+    if (!state.full) return;
+    if (ready) {
+      const f = ready; resetSave();
+      try { await deliver(f); } catch (e) { if (e.name !== 'AbortError') download(f); }
+      return;
+    }
+    saveBtn.disabled = true; saveBtn.textContent = 'Rendering…';
+    let file;
+    try {
+      // Rounded cards are saved as PNG so the corners stay see-through
+      const png = state.shape > 0;
+      const c = renderTo(document.createElement('canvas'), state.full, { maxLong: png ? 5000 : 6000, maxArea: png ? 12e6 : 16e6, native: true });
+      const type = png ? 'image/png' : 'image/jpeg';
+      const blob = await new Promise((r) => c.toBlob(r, type, 0.92));
+      file = new File([blob], `${state.name}-fine-print.${png ? 'png' : 'jpg'}`, { type });
+    } catch {
+      setStatus('Couldn’t make the full-size card on this device.', true);
+      resetSave(); return;
+    }
+    try {
+      await deliver(file);
+      resetSave();
+    } catch (e) {
+      if (e.name === 'NotAllowedError') {
+        // Rendering took long enough that the browser no longer counts the tap
+        ready = file; saveBtn.disabled = false; saveBtn.textContent = 'Tap to save';
+      } else {
+        if (e.name !== 'AbortError') download(file);
+        resetSave();
+      }
+    }
+  });
+
+  // Keep the preview sharp when the stage changes size
+  let lastW = 0;
+  new ResizeObserver(([e]) => {
+    const w = Math.round(e.contentRect.width + e.contentRect.height);
+    if (Math.abs(w - lastW) > 40) { lastW = w; draw({ thumbsToo: false }); }
+  }).observe(stage);
+
+  // Canvas text needs the font loaded first
+  const fontsReady = Promise.all(['400 20px "Inter"', '500 20px "Inter"']
+    .map((f) => document.fonts.load(f).catch(() => {}))).then(() => document.fonts.ready);
+  fontsReady.then(() => draw());
+  syncFields();
+})();

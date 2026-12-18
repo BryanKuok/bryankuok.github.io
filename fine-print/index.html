@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Fine Print: design a card for your photo</title>
+  <meta name="description" content="Turn an iPhone photo into a card with its camera, lens and exposure. Everything happens on your device." />
+  <meta name="theme-color" content="#0B0B0C" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Fine Print" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="app.css?v=4" />
+</head>
+<body class="app">
+
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="Fine Print, start over">
+      <img src="icon.svg" alt="" width="26" height="26" />
+      <span>Fine Print</span>
+    </a>
+    <div class="topbar__actions">
+      <button type="button" class="btn btn--ghost" data-pick>New photo</button>
+      <button type="button" class="btn btn--primary" id="save" disabled>Save</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+
+    <section class="stage" id="stage" aria-label="Card preview">
+      <div class="welcome">
+        <p class="welcome__kicker">For photos from your iPhone</p>
+        <h1 class="welcome__title">Design your own<br /><em>photo card.</em></h1>
+        <p class="welcome__lede">
+          Add a photo and its camera, lens and exposure details are filled in for you.
+          Pick a layout, material and colour, choose which details to show, then save the card.
+        </p>
+        <div class="welcome__actions">
+          <button type="button" class="btn btn--primary btn--lg" data-pick>Choose a photo</button>
+          <button type="button" class="btn btn--ghost btn--lg" id="sample">Try a sample</button>
+        </div>
+        <p class="welcome__note">
+          <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M8 1.5 3 3.5v4c0 3.2 2.1 5.9 5 7 2.9-1.1 5-3.8 5-7v-4l-5-2Z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>
+          Nothing is uploaded. Your photo never leaves this device.
+        </p>
+      </div>
+      <canvas id="preview" class="stage__canvas" hidden></canvas>
+      <p class="toast" id="status" role="status" hidden></p>
+      <div class="dropzone" aria-hidden="true"><span>Drop to open</span></div>
+    </section>
+
+    <aside class="inspector" aria-label="Card settings">
+      <div class="panels">
+        <section class="panel">
+          <h2 class="panel__title">Style</h2>
+          <div class="tiles" id="styles"></div>
+
+          <div class="pair">
+            <div>
+              <h2 class="panel__title">Background</h2>
+              <div id="look"></div>
+            </div>
+            <div>
+              <h2 class="panel__title">Shape</h2>
+              <div id="shape"></div>
+            </div>
+          </div>
+
+          <h2 class="panel__title">Size</h2>
+          <div id="ratio"></div>
+
+          <h2 class="panel__title panel__title--gap">Details</h2>
+          <p class="panel__hint">Filled in from your photo. Switch items on or off, or tap to edit.</p>
+          <div id="fields"></div>
+        </section>
+      </div>
+    </aside>
+  </main>
+
+  <input type="file" id="file" accept="image/*,.heic,.heif" hidden />
+
+  <script src="app.js?v=4"></script>
+</body>
+</html>
