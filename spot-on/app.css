@@ -312,6 +312,25 @@ button { cursor: pointer; background: none; border: none; }
   text-wrap: balance;
 }
 
+/* In a batch: copy this photo's design to the others */
+.apply-all {
+  display: block;
+  width: 100%;
+  margin-top: 1.5rem;
+  padding: 0.6rem 0.75rem;
+  font: inherit;
+  font-size: 0.8125rem;
+  color: var(--ink-2);
+  background: transparent;
+  border: 1px dashed var(--line-2);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: color 0.2s var(--ease), border-color 0.2s var(--ease);
+}
+.apply-all:hover { color: var(--ink); border-color: var(--ink-3); }
+.apply-all:focus-visible { outline: 1.5px solid var(--paper); outline-offset: 2px; }
+.apply-all[hidden] { display: none; }
+
 /* Credit at the foot of the welcome screen, linking to the author's site.
    The auto margins share the spare height: the welcome stays centred and
    the credit sits at the bottom. */

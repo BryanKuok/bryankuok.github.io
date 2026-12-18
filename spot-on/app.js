@@ -772,12 +772,15 @@
     stopsEl.append(b);
     return [v, b];
   });
-  function setSize(v) {
-    state.textScale = v;
+  function showSize(v) {
     sizeIn.value = String(v);
     const at = STOPS.find(([s]) => Math.abs(s - v) < 0.001);
     sizeOut.textContent = at ? `${at[1]} · ${Math.round(v * 100)}%` : `${Math.round(v * 100)}%`;
     stopBtns.forEach(([s, b]) => b.setAttribute('aria-pressed', String(Math.abs(s - v) < 0.001)));
+  }
+  function setSize(v) {
+    state.textScale = v;
+    showSize(v);
     changed();
   }
   sizeIn.value = String(state.textScale);
@@ -938,6 +941,7 @@
   /* ---- Drawing ---- */
   let frame = 0, thumbTimer = 0;
   function changed() {
+    remember();
     if (ready) resetSave();
     syncFields();
     syncHdr();
@@ -1019,11 +1023,34 @@
     return c;
   }
 
-  /* ---- Photos: one or many, one shared design ----
-     Each photo keeps its own details (and location); the style, background,
-     shape, size and text size apply to all of them. Only the photo on screen
-     and its neighbours stay decoded, so a long batch doesn't run an iPhone
-     out of memory. */
+  /* ---- Photos: one or many, each with its own design ----
+     Every photo keeps its own details, location, design (style, background,
+     shape, size, text size, HDR) and which details are switched on. New
+     photos start from the design on screen when they're added; "Use this
+     design for all photos" copies one across. Only your "By" name is shared.
+     Only the photo on screen and its neighbours stay decoded, so a long
+     batch doesn't run an iPhone out of memory. */
+  const DESIGN = ['style', 'look', 'shape', 'ratio', 'textScale', 'keepHdr'];
+  const designOf = () => Object.fromEntries(DESIGN.map((k) => [k, state[k]]));
+  // Copy the settings on screen into the photo on screen
+  function remember() {
+    const it = batch.items[batch.at];
+    if (!it || state.full !== it.full) return;
+    it.design = designOf();
+    it.show = { ...state.show };
+    it.autoOff = new Set(autoOff);
+  }
+  // Start a photo from the settings on screen
+  const seed = (it) => Object.assign(it, { design: designOf(), show: { ...state.show }, autoOff: new Set(autoOff) });
+  // Put the panel's controls in step with the settings
+  function syncControls() {
+    $('#styles').querySelectorAll('.tile').forEach((b, i) => b.setAttribute('aria-pressed', String(STYLES[i].id === state.style)));
+    for (const [id, v] of [['look', state.look], ['shape', state.shape], ['ratio', state.ratio], ['hdr', state.keepHdr]]) {
+      const inp = [...$(`#${id}`).querySelectorAll('input')].find((x) => x.value === String(v));
+      if (inp) inp.checked = true;
+    }
+    showSize(state.textScale);
+  }
   const batch = { items: [], at: -1, by: '' };
   const EMPTY_D = { credit: '', lens: '', focal: '', aperture: '', shutter: '', iso: '', ev: '', date: '', location: '', resolution: '', style: '' };
   const isPhoto = (f) => f.type.startsWith('image/') || /\.hei[cf]$/i.test(f.name);
@@ -1073,10 +1100,14 @@
     syncStrip();
     if (!it.full && !(await decodeItem(it))) return;
     if (batch.at !== i) return;   // moved on while it was opening
-    Object.assign(state, { full: it.full, prev: it.prev, hdr: it.hdr, gps: it.gps, name: it.name, found: it.found });
+    if (!it.design) seed(it);
+    Object.assign(state, it.design, { full: it.full, prev: it.prev, hdr: it.hdr, gps: it.gps, name: it.name, found: it.found });
+    state.show = { ...it.show };
+    autoOff.clear(); it.autoOff.forEach((k) => autoOff.add(k));
     it.d.by = batch.by;
     state.d = it.d;
     applyFound();
+    syncControls();
     fillInputs();
     gpsBtn.hidden = !it.gps;
     await fontsReady;
@@ -1101,7 +1132,7 @@
       batch.items = [];
     }
     const start = batch.items.length;
-    const fresh = files.map((f) => ({ file: f, name: f.name.replace(/\.[^.]+$/, '') || 'photo', heic: isHeic(f) }));
+    const fresh = files.map((f) => seed({ file: f, name: f.name.replace(/\.[^.]+$/, '') || 'photo', heic: isHeic(f) }));
     batch.items.push(...fresh);
     syncStrip();
     setStatus(files.length > 1 ? `Reading ${files.length} photos…` : 'Reading your photo…');
@@ -1171,6 +1202,7 @@
     $('#prevPhoto').disabled = batch.at <= 0;
     $('#nextPhoto').disabled = batch.at >= batch.items.length - 1;
     if (!saving && !ready && !readyAll) saveBtn.textContent = saveLabel();
+    $('#applyAll').hidden = batch.items.length < 2;
   }
   function removeAt(i) {
     const it = batch.items[i];
@@ -1214,6 +1246,12 @@
       preview.animate([{ transform: `translateX(${dir * 60}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 260, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
     }));
   }
+  $('#applyAll').addEventListener('click', () => {
+    remember();
+    const d = designOf();
+    batch.items.forEach((it) => { it.design = { ...d }; });
+    setStatus(`This design is now on all ${batch.items.length} photos. Details stay as they were.`);
+  });
   $('#prevPhoto').addEventListener('click', () => go(batch.at - 1));
   $('#nextPhoto').addEventListener('click', () => go(batch.at + 1));
   document.addEventListener('keydown', (e) => {
@@ -1726,7 +1764,8 @@
       try { await deliverAll(fs); } catch (e) { if (e.name !== 'AbortError') for (const f of fs) download(f); }
       return;
     }
-    const keep = { full: state.full, prev: state.prev, hdr: state.hdr, gps: state.gps, name: state.name, found: state.found, d: state.d, show: { ...state.show } };
+    remember();
+    const keep = { ...designOf(), full: state.full, prev: state.prev, hdr: state.hdr, gps: state.gps, name: state.name, found: state.found, d: state.d, show: { ...state.show } };
     const keepOff = new Set(autoOff);
     const files = [];
     saving = true; saveBtn.disabled = true;
@@ -1735,9 +1774,10 @@
         saveBtn.textContent = `Rendering ${i + 1} of ${batch.items.length}…`;
         const it = batch.items[i];
         if (!(await decodeItem(it))) continue;
-        // Each photo gets its own details; rows its metadata lacks stay off
-        Object.assign(state, { full: it.full, hdr: it.hdr, name: it.name, found: it.found, d: it.d, show: { ...keep.show } });
-        autoOff.clear(); keepOff.forEach((k) => autoOff.add(k));
+        // Each photo with its own design and details; rows its metadata lacks stay off
+        if (!it.design) seed(it);
+        Object.assign(state, it.design, { full: it.full, hdr: it.hdr, name: it.name, found: it.found, d: it.d, show: { ...it.show } });
+        autoOff.clear(); it.autoOff.forEach((k) => autoOff.add(k));
         applyFound();
         files.push(await makeCard());
         if (Math.abs(i - batch.at) > 1 && it.file) { it.full = it.prev = it.hdr = null; if (it.url) { URL.revokeObjectURL(it.url); it.url = null; } }
