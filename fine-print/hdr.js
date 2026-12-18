@@ -278,7 +278,14 @@
         let q = e.data + 4;
         const id = ev === 2 ? dv.getUint16(q) : dv.getUint32(q); q += ev === 2 ? 2 : 4;
         q += 2;
-        H.items[id] = { type: ascii(u8, q, q + 4), flagsAt: e.data + 1 };
+        const type = ascii(u8, q, q + 4);
+        let uri = '';
+        if (type === 'uri ') {
+          let z = q + 4; while (z < e.end && u8[z]) z++;          // item name
+          let z2 = ++z; while (z2 < e.end && u8[z2]) z2++;        // URI type
+          uri = ascii(u8, z, z2);
+        }
+        H.items[id] = { type, uri, flagsAt: e.data + 1 };
       }
     }
     // iloc: where each item's bytes are
@@ -527,5 +534,16 @@
     return concat([primary.subarray(0, head), xmp, isoVersion, mpf, primary.subarray(head), g]);
   }
 
-  root.FineHDR = { extract, assemble, neutral, parseIso, writeIso, fromJpeg, fromHeic, segments };
+  // The bytes of a HEIC metadata item, found by its URI type (Apple keeps some
+  // camera settings this way), or null
+  function heicItemByUri(u8, uri) {
+    try {
+      if (ascii(u8, 4, 8) !== 'ftyp') return null;
+      const H = readHeif(u8);
+      const id = H && Object.keys(H.items).find((k) => H.items[k].uri === uri);
+      return id ? itemBytes(u8, H, +id) : null;
+    } catch { return null; }
+  }
+
+  root.FineHDR = { extract, assemble, neutral, parseIso, writeIso, fromJpeg, fromHeic, segments, heicItemByUri };
 })(typeof window !== 'undefined' ? window : globalThis);

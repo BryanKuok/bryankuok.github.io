@@ -37,6 +37,47 @@
     return -1;
   }
 
+  // Apple stores some settings as binary property lists ("bplist00").
+  // Reads dictionaries, arrays, strings, numbers and booleans.
+  function bplist(u8, start, len) {
+    const end = start + len;
+    if (len < 40 || String.fromCharCode(...u8.subarray(start, start + 8)) !== 'bplist00') return null;
+    const dv = new DataView(u8.buffer, u8.byteOffset);
+    const t = end - 32;
+    const offSize = u8[t + 6], refSize = u8[t + 7];
+    const uint = (p, n) => { let v = 0; for (let i = 0; i < n; i++) v = v * 256 + u8[p + i]; return v; };
+    const count = uint(t + 8, 8), top = uint(t + 16, 8), table = start + uint(t + 24, 8);
+    const seen = new Set();
+    function obj(i) {
+      if (i >= count || seen.has(i)) return null;
+      let p = start + uint(table + i * offSize, offSize);
+      if (p < start || p >= end) return null;
+      const m = u8[p], hi = m >> 4, lo = m & 15;
+      p++;
+      const size = () => {
+        if (lo !== 15) return lo;
+        const n = 1 << (u8[p] & 15); const v = uint(p + 1, n); p += 1 + n; return v;
+      };
+      if (hi === 0) return lo === 9 ? true : lo === 8 ? false : null;
+      if (hi === 1) { const n = 1 << lo; return n === 8 ? Number(dv.getBigInt64(p)) : uint(p, n); }
+      if (hi === 2) return lo === 2 ? dv.getFloat32(p) : dv.getFloat64(p);
+      if (hi === 5) { const n = size(); return String.fromCharCode(...u8.subarray(p, p + n)); }
+      if (hi === 6) { const n = size(); let s = ''; for (let k = 0; k < n; k++) s += String.fromCharCode(dv.getUint16(p + k * 2)); return s; }
+      if (hi === 10 || hi === 13) {
+        const n = size();
+        seen.add(i);
+        const refs = (k) => uint(p + k * refSize, refSize);
+        let out;
+        if (hi === 10) out = Array.from({ length: n }, (_, k) => obj(refs(k)));
+        else { out = {}; for (let k = 0; k < n; k++) out[obj(refs(k))] = obj(refs(n + k)); }
+        seen.delete(i);
+        return out;
+      }
+      return null;
+    }
+    try { return obj(top); } catch { return null; }
+  }
+
   function readExif(buffer) {
     const u8 = new Uint8Array(buffer);
     const t = findTiff(u8);
@@ -110,6 +151,12 @@
       for (let i = 0; i < n && m + 16 + i * 12 + 12 <= u8.length; i++) {
         const e = m + 16 + i * 12;
         const tag = dv.getUint16(e, mle), type = dv.getUint16(e + 2, mle);
+        // Photographic Style records: 0x40 (iOS 15–17) and 0x54 (iOS 18 on)
+        if ((tag === 0x40 || tag === 0x54) && type === 7) {
+          const len = dv.getUint32(e + 4, mle);
+          if (len > 4 && m + dv.getUint32(e + 8, mle) + len <= u8.length) out[tag] = bplist(u8, m + dv.getUint32(e + 8, mle), len);
+          continue;
+        }
         if ((tag !== 33 && tag !== 48) || dv.getUint32(e + 4, mle) !== 1) continue;
         const vo = m + dv.getUint32(e + 8, mle);
         if (vo + 8 > u8.length) continue;
@@ -171,6 +218,24 @@
     else if (!eq) eq = mm < 12 ? 77 : 120;
     const name = { ultra: 'Ultra Wide Camera', main: 'Main Camera', tele: 'Telephoto Camera' }[role];
     return `${name} — ${Math.round(eq)} mm${ap}`;
+  }
+
+  // The Photographic Style the photo was taken with, only when it can be told
+  // for certain. Newest iPhones write the style's name; iOS 15–17 wrote a
+  // documented number; iOS 18's own number is only known for Standard (1).
+  const OLD_STYLES = { 1: 'Standard', 2: 'Vibrant', 3: 'Rich Contrast', 4: 'Warm', 5: 'Cool' };
+  function styleName(u8, ex) {
+    const raw = window.FineHDR && FineHDR.heicItemByUri(u8, 'tag:apple.com,2026:photo:metadata:texture_styles');
+    const named = raw && bplist(raw, 0, raw.length);
+    if (named && typeof named.Preset === 'string' && named.Preset.trim()) {
+      return named.Preset.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/\bBW\b|\bB W\b/g, 'B&W').trim();
+    }
+    const mk = ex.maker || {};
+    const old = mk[0x40];
+    if (old && typeof old === 'object' && OLD_STYLES[old._3 ?? old[3]]) return OLD_STYLES[old._3 ?? old[3]];
+    const now = mk[0x54];
+    if (now && typeof now === 'object' && (now[4] === 1 || now['4'] === 1)) return 'Standard';
+    return '';
   }
 
   function deviceLabel(ex) {
@@ -351,50 +416,58 @@
      STYLES — layout(aspect, v) → { h, photo } in units; draw(ctx, L, src, v, S)
      Type is small and quiet on purpose: the photo is the subject.
      ------------------------------------------------------------ */
-  const T = {
+  // Type sizes in card units (the card is 1000 wide). The text size slider
+  // scales type and the spacing around it together, so a bigger setting still
+  // looks composed rather than crowded.
+  const BASE = {
     credit: { size: 24, weight: 500 },
     specs:  { size: 18, weight: 400, ls: 0.3 },
     meta:   { size: 16, weight: 400, ls: 0.2 },
   };
+  const scaled = (o, k) => ({ ...o, size: o.size * k, ls: (o.ls || 0) * k });
+  function type() {
+    const k = state.textScale;
+    return { k, credit: scaled(BASE.credit, k), specs: scaled(BASE.specs, k), meta: scaled(BASE.meta, k) };
+  }
 
   const STYLES = [
     {
       id: 'centered', name: 'Centered',
-      lines(v) {
-        return [
-          v.credit && { t: v.credit, o: T.credit, c: 'ink', lh: 34 },
-          v.specs && { t: v.specs, o: T.specs, c: 'muted', lh: 30 },
-          v.meta && { t: v.meta, o: T.meta, c: 'faint', lh: 26 },
-        ].filter(Boolean);
-      },
       layout(a, v) {
+        const T = type(), k = T.k;
         const m = 48, pw = 1000 - m * 2, ph = pw / a;
-        const lines = this.lines(v);
-        const block = lines.length ? 44 + lines.reduce((t, l) => t + l.lh, 0) + 40 : m;
-        return { h: m + ph + block, lines, photo: { x: m, y: m, w: pw, h: ph } };
+        const lines = [
+          v.credit && { t: v.credit, o: T.credit, c: 'ink', lh: 34 * k },
+          v.specs && { t: v.specs, o: T.specs, c: 'muted', lh: 30 * k },
+          v.meta && { t: v.meta, o: T.meta, c: 'faint', lh: 26 * k },
+        ].filter(Boolean);
+        const block = lines.length ? (44 + 40) * Math.sqrt(k) + lines.reduce((t, l) => t + l.lh, 0) : m;
+        return { h: m + ph + block, k, lines, photo: { x: m, y: m, w: pw, h: ph } };
       },
       draw(ctx, L, src, v, S) {
         drawPhoto(ctx, src, L.photo, S);
-        let y = L.photo.y + L.photo.h + 44;
+        let y = L.photo.y + L.photo.h + 44 * Math.sqrt(L.k);
         for (const l of L.lines) {
           y += l.lh;
-          text(ctx, l.t, 500, y - 8, { ...l.o, color: S[l.c], align: 'center', max: 880 });
+          text(ctx, l.t, 500, y - 8 * L.k, { ...l.o, color: S[l.c], align: 'center', max: 900 });
         }
       },
     },
     {
       id: 'split', name: 'Split',
       layout(a, v) {
+        const T = type(), k = T.k;
         const m = 40, pw = 1000 - m * 2, ph = pw / a;
         const any = v.credit || v.specs || v.meta;
-        const bar = !any ? m : (v.credit && v.meta) || (v.specs && v.meta && !v.credit) ? 118 : 96;
-        return { h: m + ph + bar, m, bar, photo: { x: m, y: m, w: pw, h: ph } };
+        const two = (v.credit && v.meta) || (v.specs && v.meta && !v.credit);
+        const bar = !any ? m : (two ? 118 : 96) * k;
+        return { h: m + ph + bar, m, bar, two, k, T, photo: { x: m, y: m, w: pw, h: ph } };
       },
       draw(ctx, L, src, v, S) {
         drawPhoto(ctx, src, L.photo, S);
+        const { T, k } = L;
         const top = L.photo.y + L.photo.h, lx = L.m + 2, rx = 1000 - L.m - 2;
-        const two = L.bar > 100;
-        const y1 = top + (two ? 52 : 57), y2 = top + 84;
+        const y1 = top + (L.two ? 52 : 57) * k, y2 = top + 84 * k;
         const right = v.credit ? v.specs : '';
         const rw = Math.min(520, measure(ctx, right, T.specs));
         text(ctx, right, rx, y1, { ...T.specs, color: S.muted, align: 'right', max: 520 });
@@ -413,27 +486,28 @@
       id: 'onphoto', name: 'On photo', bleed: true,
       layout(a) { const ph = 1000 / a; return { h: ph, photo: { x: 0, y: 0, w: 1000, h: ph } }; },
       draw(ctx, L, src, v, S) {
+        const T = type(), k = T.k;
         const p = L.photo, b = p.y + p.h;
         ctx.save();
         rr(ctx, p.x, p.y, p.w, p.h, S.photoR); ctx.clip();
         ctx.drawImage(src, p.x, p.y, p.w, p.h);
         const lines = [
-          v.meta && [v.meta, T.meta, 0.72],
-          v.specs && [v.specs, T.specs, 0.82],
-          v.credit && [v.credit, T.credit, 1],
+          v.meta && [v.meta, T.meta, 0.72, 30],
+          v.specs && [v.specs, T.specs, 0.82, 30],
+          v.credit && [v.credit, T.credit, 1, 36],
         ].filter(Boolean);
         if (lines.length) {
           // A gentle shade, only as tall as the text needs
           if (!S.gain) {
-            const gh = Math.min(p.h, 90 + lines.length * 40);
+            const gh = Math.min(p.h, (90 + lines.length * 40) * k);
             const g = ctx.createLinearGradient(0, b - gh, 0, b);
             g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.38)');
             ctx.fillStyle = g; ctx.fillRect(p.x, b - gh, p.w, gh);
           }
-          let y = b - 40;
-          for (const [t, o, a] of lines) {
+          let y = b - 40 * Math.sqrt(k);
+          for (const [t, o, a, lh] of lines) {
             text(ctx, t, 44, y, { ...o, color: S.onPhoto(a), max: 912 });
-            y -= o === T.credit ? 36 : 30;
+            y -= lh * k;
           }
         }
         ctx.restore();
@@ -448,13 +522,13 @@
   const state = {
     full: null, prev: null, name: 'photo', url: null,
     style: 'centered', look: 'light', shape: 0, ratio: 0,
-    hdr: null, keepHdr: true,
+    hdr: null, keepHdr: true, textScale: 1.4,
     show: {
       credit: true, by: true, lens: false,
       focal: true, aperture: true, shutter: true, iso: true, ev: false,
-      date: false, time: false, location: false, resolution: true,
+      date: false, time: false, location: false, resolution: true, style: false,
     },
-    d: { credit: '', by: '', lens: '', focal: '', aperture: '', shutter: '', iso: '', ev: '', date: '', location: '', resolution: '' },
+    d: { credit: '', by: '', lens: '', focal: '', aperture: '', shutter: '', iso: '', ev: '', date: '', location: '', resolution: '', style: '' },
     gps: null,
   };
 
@@ -471,6 +545,7 @@
       on('location'),
       show.date && when ? fmt.long(when) : '',
       show.time && when ? fmt.time(when) : '',
+      on('style'),
       on('resolution'),
     ].filter(Boolean).join('  ·  ');
     return { credit, specs, meta };
@@ -589,6 +664,37 @@
   const cornerIcon = (r) => `<svg viewBox="0 0 22 16" width="22" height="16" aria-hidden="true"><rect x="1.5" y="1.5" width="19" height="13" rx="${r}" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>`;
   seg($('#shape'), 'shape', [[0, 'Square', cornerIcon(0)], [1, 'Rounded', cornerIcon(4.5)]], () => state.shape, (v) => { state.shape = v; });
   seg($('#ratio'), 'ratio', [[0, 'Original'], [1, '1:1'], [0.8, '4:5'], [0.5625, '9:16']], () => state.ratio, (v) => { state.ratio = v; });
+  // Text size: scales the card's type; 100% is the original small credit
+  // Stops for common uses: prints and screens viewed up close, a phone feed post,
+  // and a full-screen Story. The slider snaps to them when it comes near.
+  const STOPS = [[1, 'Print'], [1.4, 'Feed'], [1.9, 'Story']];
+  const sizeIn = $('#textSize'), sizeOut = $('#textSizeOut'), stopsEl = $('#textStops');
+  const lo = +sizeIn.min, hi = +sizeIn.max;
+  const stopBtns = STOPS.map(([v, name]) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = name;
+    b.style.setProperty('--f', String((v - lo) / (hi - lo)));
+    b.addEventListener('click', () => setSize(v));
+    stopsEl.append(b);
+    return [v, b];
+  });
+  function setSize(v) {
+    state.textScale = v;
+    sizeIn.value = String(v);
+    const at = STOPS.find(([s]) => Math.abs(s - v) < 0.001);
+    sizeOut.textContent = at ? `${at[1]} · ${Math.round(v * 100)}%` : `${Math.round(v * 100)}%`;
+    stopBtns.forEach(([s, b]) => b.setAttribute('aria-pressed', String(Math.abs(s - v) < 0.001)));
+    changed();
+  }
+  sizeIn.value = String(state.textScale);
+  sizeIn.addEventListener('input', () => {
+    let v = +sizeIn.value;
+    const near = STOPS.find(([s]) => Math.abs(s - v) <= 0.06);
+    if (near) v = near[0];
+    setSize(v);
+  });
+
   seg($('#hdr'), 'hdr', [[true, 'On'], [false, 'Off']], () => state.keepHdr, (v) => { state.keepHdr = v; });
 
   // HDR is only offered for photos that have it, and only square cards can keep it
@@ -622,6 +728,7 @@
       ['location', 'Location', 'Where was this?', 'gps'],
     ]],
     ['Photo', [
+      ['style', 'Photographic Style', 'Standard'],
       ['resolution', 'Resolution', '12 MP • 4032 × 3024'],
     ]],
   ];
@@ -637,6 +744,7 @@
     items.forEach(([key, label, placeholder, kind]) => {
       const row = document.createElement('div');
       row.className = 'field';
+      let extra = null;
       const sw = document.createElement('label');
       sw.className = 'switch';
       const cb = document.createElement('input');
@@ -672,6 +780,7 @@
           gpsBtn = document.createElement('button');
           gpsBtn.type = 'button';
           gpsBtn.className = 'chip-btn';
+          inp.classList.add('has-chip');
           gpsBtn.textContent = 'Use GPS';
           gpsBtn.hidden = true;
           gpsBtn.addEventListener('click', () => {
@@ -680,15 +789,15 @@
             state.show.location = cb.checked = true;
             changed();
           });
-          wrap.append(inp, gpsBtn);
-          body.append(wrap);
+          body.append(inp);
+          extra = gpsBtn;
         } else body.append(inp);
       } else {
         timeHint = document.createElement('span');
         timeHint.className = 'field__hint';
         body.append(timeHint);
       }
-      row.append(body, sw);
+      row.append(body, ...(extra ? [extra] : []), sw);
       g.append(row);
       rows[key] = row; switches[key] = cb;
     });
@@ -757,7 +866,7 @@
     state.gps = gps;
     state.name = name;
     // Everything comes from the new photo; only your name carries over
-    state.d = { credit: '', lens: '', focal: '', aperture: '', shutter: '', iso: '', ev: '', date: '', location: '', resolution: '', ...data, by: state.d.by };
+    state.d = { credit: '', lens: '', focal: '', aperture: '', shutter: '', iso: '', ev: '', date: '', location: '', resolution: '', style: '', ...data, by: state.d.by };
     fillInputs();
     gpsBtn.hidden = !gps;
     await fontsReady;
@@ -787,6 +896,7 @@
       return;
     }
     const data = fromExif(ex, img);
+    if (buf) data.style = styleName(new Uint8Array(buf), ex);
     const hdr = await loadGain(buf, ex, img);
     await useImage(img, data, ex.gps, file.name.replace(/\.[^.]+$/, '') || 'photo', hdr);
     const found = [data.credit, data.focal, data.aperture, data.shutter, data.iso].filter(Boolean).length;
@@ -881,7 +991,7 @@
     setStatus('');
     await useImage(sampleImage(), {
       credit: 'Shot on iPhone 18 Pro', lens: 'Main Camera — 24 mm ƒ1.48', focal: '84 mm', aperture: 'ƒ1.8',
-      shutter: '1/60 s', iso: '250', ev: '0 ev', date: '2026-12-18T10:01', resolution: '12 MP • 4032 × 3024',
+      shutter: '1/60 s', iso: '250', ev: '0 ev', date: '2026-12-18T10:01', resolution: '12 MP • 4032 × 3024', style: 'Standard',
     }, { lat: 1.2868, lon: 103.8545 }, 'sample');
   });
 
@@ -959,5 +1069,5 @@
   const fontsReady = Promise.all(['400 20px "Inter"', '500 20px "Inter"']
     .map((f) => document.fonts.load(f).catch(() => {}))).then(() => document.fonts.ready);
   fontsReady.then(() => draw());
-  syncFields();
+  setSize(state.textScale);
 })();
