@@ -13,7 +13,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;1,6..72,400&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="app.css?v=4" />
+  <link rel="stylesheet" href="app.css?v=5" />
 </head>
 <body class="app">
 
@@ -36,7 +36,8 @@
         <h1 class="welcome__title">Design your own<br /><em>photo card.</em></h1>
         <p class="welcome__lede">
           Add a photo and its camera, lens and exposure details are filled in for you.
-          Pick a layout, material and colour, choose which details to show, then save the card.
+          Pick a style and background, choose which details to show, then save the card.
+          HDR photos stay HDR.
         </p>
         <div class="welcome__actions">
           <button type="button" class="btn btn--primary btn--lg" data-pick>Choose a photo</button>
@@ -72,6 +73,12 @@
           <h2 class="panel__title">Size</h2>
           <div id="ratio"></div>
 
+          <div id="hdrBox" hidden>
+            <h2 class="panel__title">HDR</h2>
+            <div id="hdr"></div>
+            <p class="panel__hint" id="hdrHint"></p>
+          </div>
+
           <h2 class="panel__title panel__title--gap">Details</h2>
           <p class="panel__hint">Filled in from your photo. Switch items on or off, or tap to edit.</p>
           <div id="fields"></div>
@@ -82,6 +89,7 @@
 
   <input type="file" id="file" accept="image/*,.heic,.heif" hidden />
 
-  <script src="app.js?v=4"></script>
+  <script src="hdr.js?v=1"></script>
+  <script src="app.js?v=6"></script>
 </body>
 </html>

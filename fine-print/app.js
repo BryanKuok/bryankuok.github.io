@@ -72,6 +72,9 @@
           v = count === 1 ? u32(vo) : Array.from({ length: count }, (_, j) => u32(vo + j * 4));
         } else if (type === 9) {
           v = i32(vo);
+        } else if (type === 7) {
+          if (tag === 0x927C) v = { off: vo, len: size };   // maker note, read below
+          else continue;
         } else if (type === 5 || type === 10) {
           const r = (j) => {
             const a = type === 5 ? u32(vo + j * 8) : i32(vo + j * 8);
@@ -97,6 +100,25 @@
     };
     const lat = dms(gps[2], gps[1]), lon = dms(gps[4], gps[3]);
 
+    // Apple's maker note holds two numbers older iPhones need for their HDR gain map
+    function appleMaker(mk) {
+      if (!mk || typeof mk !== 'object' || mk.len < 16) return null;
+      const m = t + mk.off;
+      if (String.fromCharCode(...u8.subarray(m, m + 9)) !== 'Apple iOS') return null;
+      const mle = u8[m + 12] === 0x49;
+      const out = {}, n = dv.getUint16(m + 14, mle);
+      for (let i = 0; i < n && m + 16 + i * 12 + 12 <= u8.length; i++) {
+        const e = m + 16 + i * 12;
+        const tag = dv.getUint16(e, mle), type = dv.getUint16(e + 2, mle);
+        if ((tag !== 33 && tag !== 48) || dv.getUint32(e + 4, mle) !== 1) continue;
+        const vo = m + dv.getUint32(e + 8, mle);
+        if (vo + 8 > u8.length) continue;
+        if (type === 5) out[tag] = dv.getUint32(vo, mle) / (dv.getUint32(vo + 4, mle) || 1);
+        if (type === 10) out[tag] = dv.getInt32(vo, mle) / (dv.getInt32(vo + 4, mle) || 1);
+      }
+      return out;
+    }
+
     return {
       make: ifd0[0x010F] || '',
       model: ifd0[0x0110] || '',
@@ -110,6 +132,8 @@
       zoom: first(exif[0xA404]),
       lensSpec: exif[0xA432],
       lensModel: exif[0xA434] || '',
+      orientation: first(ifd0[0x0112]) || 1,
+      maker: appleMaker(exif[0x927C]),
       gps: (lat != null && lon != null && (lat || lon)) ? { lat, lon } : null,
     };
   }
@@ -119,28 +143,34 @@
      ------------------------------------------------------------ */
   const num = (n, dp) => String(+n.toFixed(dp));
 
-  // "iPhone 18 Pro back triple camera 6.86mm f/1.48" → "Main Camera — 24 mm ƒ1.48",
-  // as the Photos app shows it. The lens's own 35mm-equivalent focal length is the
-  // shot's equivalent focal length divided by any digital zoom (crop) used.
+  // "iPhone 18 Pro back triple camera 6.93mm f/1.48" → "Main Camera — 24 mm ƒ1.48",
+  // as the Photos app shows it. The camera is found from where its focal length sits
+  // in the phone's lens range; the mm figure is that lens's own 35mm equivalent.
   function lensLabel(ex) {
     const s = ex.lensModel || '';
     const apple = /apple/i.test(ex.make) || /iphone|ipad/i.test(ex.model);
     if (!apple) return s;
     const spec = Array.isArray(ex.lensSpec) ? ex.lensSpec : [];
-    const mm = parseFloat((/([\d.]+)\s*mm/i.exec(s) || [])[1]) || spec[0] || ex.focal || 0;
-    const f = parseFloat((/f\/?\s*([\d.]+)/i.exec(s) || [])[1]) || spec[2] || ex.fnumber || 0;
+    const mm = parseFloat((/([\d.]+)\s*mm/i.exec(s) || [])[1]) || ex.focal || 0;
+    const f = parseFloat((/f\/?\s*([\d.]+)/i.exec(s) || [])[1]) || ex.fnumber || 0;
     const ap = f ? ` ƒ${num(f, 2)}` : '';
     if (/front/i.test(s)) return `Front Camera${ap ? ' —' + ap : ''}`;
-    // Native equivalent focal length of the lens itself
-    let eq = 0;
-    if (ex.focal35 && ex.focal && mm && Math.abs(ex.focal - mm) < 0.3) {
-      eq = ex.focal35 / (ex.zoom && ex.zoom > 1 ? ex.zoom : 1);
-    }
-    if (!eq && mm) eq = mm < 3.2 ? 13 : mm < 8 ? 24 : mm < 12 ? 77 : 120;
-    if (!eq) return s;
-    eq = Math.round(eq);
-    const name = eq <= 16 ? 'Ultra Wide Camera' : eq <= 30 ? 'Main Camera' : 'Telephoto Camera';
-    return `${name} — ${eq} mm${ap}`;
+    if (!mm) return s;
+    const near = (a, b) => a > 0 && b > 0 && Math.abs(a - b) < 0.15;
+    const [lo, hi] = spec;
+    let role = 'main';
+    if (/triple/i.test(s)) role = near(mm, lo) ? 'ultra' : near(mm, hi) ? 'tele' : 'main';
+    else if (/dual wide/i.test(s)) role = near(mm, lo) ? 'ultra' : 'main';
+    else if (/dual/i.test(s)) role = near(mm, hi) && !near(mm, lo) ? 'tele' : 'main';
+    else if (!/back camera/i.test(s)) role = mm < 3.2 ? 'ultra' : mm < 7.5 ? 'main' : 'tele';
+    // The shot's 35mm equivalent, minus any zoom. Main cameras also have a 2× crop
+    // mode that isn't counted as zoom, so halve until it's back in main-camera range.
+    let eq = ex.focal35 && near(ex.focal, mm) ? ex.focal35 / (ex.zoom > 1 ? ex.zoom : 1) : 0;
+    if (role === 'ultra') eq = 13;
+    else if (role === 'main') { if (eq) while (eq > 36) eq /= 2; else eq = /pro/i.test(ex.model) ? 24 : 26; }
+    else if (!eq) eq = mm < 12 ? 77 : 120;
+    const name = { ultra: 'Ultra Wide Camera', main: 'Main Camera', tele: 'Telephoto Camera' }[role];
+    return `${name} — ${Math.round(eq)} mm${ap}`;
   }
 
   function deviceLabel(ex) {
@@ -150,7 +180,7 @@
     return `${make.replace(/\s*(corporation|co\.?,? ?ltd\.?|inc\.?)$/i, '')} ${model}`;
   }
 
-  function fromExif(ex) {
+  function fromExif(ex, img) {
     const f = ex.focal35 || ex.focal;
     const t = ex.exposure;
     let date = '';
@@ -167,7 +197,17 @@
       iso: ex.iso ? String(ex.iso) : '',
       ev: typeof ex.bias === 'number' ? `${ex.bias > 0 ? '+' : ''}${num(ex.bias, 1)} ev` : '',
       date,
+      resolution: resolutionOf(img),
     };
+  }
+
+  // Pixel size of the photo as opened (already turned upright). The Photos app
+  // rounds megapixels down: 4032 × 3024 is "12 MP", 8064 × 6048 is "48 MP".
+  function resolutionOf(img) {
+    if (!img) return '';
+    const { w, h } = dims(img);
+    if (!w || !h) return '';
+    return `${Math.floor(w * h / 1e6) || 1} MP • ${w} × ${h}`;
   }
 
   const formatGps = ({ lat, lon }) =>
@@ -192,6 +232,16 @@
   /* ------------------------------------------------------------
      DRAWING HELPERS — card layouts are in units, 1000 wide
      ------------------------------------------------------------ */
+  // iPhone photos use the Display P3 colour range. Drawing into a P3 canvas
+  // (where supported) keeps those richer reds and greens instead of clipping to sRGB.
+  const P3 = (() => {
+    try {
+      const x = document.createElement('canvas').getContext('2d', { colorSpace: 'display-p3' });
+      return !!x && x.getContextAttributes && x.getContextAttributes().colorSpace === 'display-p3';
+    } catch { return false; }
+  })();
+  const ctx2d = (c, opts = {}) => c.getContext('2d', P3 ? { ...opts, colorSpace: 'display-p3' } : opts);
+
   function dims(src) { return { w: src.naturalWidth || src.width, h: src.naturalHeight || src.height }; }
 
   function rr(ctx, x, y, w, h, r) {
@@ -374,13 +424,15 @@
         ].filter(Boolean);
         if (lines.length) {
           // A gentle shade, only as tall as the text needs
-          const gh = Math.min(p.h, 90 + lines.length * 40);
-          const g = ctx.createLinearGradient(0, b - gh, 0, b);
-          g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.38)');
-          ctx.fillStyle = g; ctx.fillRect(p.x, b - gh, p.w, gh);
+          if (!S.gain) {
+            const gh = Math.min(p.h, 90 + lines.length * 40);
+            const g = ctx.createLinearGradient(0, b - gh, 0, b);
+            g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.38)');
+            ctx.fillStyle = g; ctx.fillRect(p.x, b - gh, p.w, gh);
+          }
           let y = b - 40;
           for (const [t, o, a] of lines) {
-            text(ctx, t, 44, y, { ...o, color: `rgba(255,255,255,${a})`, max: 912 });
+            text(ctx, t, 44, y, { ...o, color: S.onPhoto(a), max: 912 });
             y -= o === T.credit ? 36 : 30;
           }
         }
@@ -396,12 +448,13 @@
   const state = {
     full: null, prev: null, name: 'photo', url: null,
     style: 'centered', look: 'light', shape: 0, ratio: 0,
+    hdr: null, keepHdr: true,
     show: {
       credit: true, by: true, lens: false,
       focal: true, aperture: true, shutter: true, iso: true, ev: false,
-      date: false, time: false, location: false,
+      date: false, time: false, location: false, resolution: true,
     },
-    d: { credit: '', by: '', lens: '', focal: '', aperture: '', shutter: '', iso: '', ev: '', date: '', location: '' },
+    d: { credit: '', by: '', lens: '', focal: '', aperture: '', shutter: '', iso: '', ev: '', date: '', location: '', resolution: '' },
     gps: null,
   };
 
@@ -418,6 +471,7 @@
       on('location'),
       show.date && when ? fmt.long(when) : '',
       show.time && when ? fmt.time(when) : '',
+      on('resolution'),
     ].filter(Boolean).join('  ·  ');
     return { credit, specs, meta };
   }
@@ -428,7 +482,9 @@
   const CARD_R = [0, 44];   // card corners: square, rounded rectangle
   const PHOTO_R = [0, 12];  // the photo's corners follow the card's
 
-  function renderTo(canvas, src, { maxLong, maxArea = 16e6, native = false, style = state.style }) {
+  // With `gain`, draws the HDR gain map instead: the same layout, the photo's gain
+  // map where the photo is, and "no change" everywhere else (frame and text).
+  function renderTo(canvas, src, { maxLong, maxArea = 16e6, native = false, style = state.style, gain = null }) {
     const sty = styleById[style], look = LOOKS[state.look];
     const v = view();
     const { w: iw, h: ih } = dims(src);
@@ -442,25 +498,34 @@
     }
     let s = native ? Math.max(iw / L.photo.w, 2400 / Math.max(cw, ch)) : maxLong / Math.max(cw, ch);
     s = Math.min(s, maxLong / Math.max(cw, ch), Math.sqrt(maxArea / (cw * ch)));
+    if (gain) s *= gain.scale;
     const W = Math.max(1, Math.round(cw * s)), H = Math.max(1, Math.round(ch * s));
     canvas.width = W; canvas.height = H;
-    const ctx = canvas.getContext('2d');
+    const ctx = gain ? canvas.getContext('2d') : ctx2d(canvas);
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
     ctx.save();
     const R = CARD_R[state.shape];
     if (R) { rr(ctx, 0, 0, W, H, R * s); ctx.clip(); }
-    const lum = look.paint(ctx, W, H, state.prev || src);
-    const dark = lum < 0.55;
-    const S = {
-      photoR: sty.bleed && !state.ratio ? 0 : PHOTO_R[state.shape],
-      lift: look.lift && !(sty.bleed && !state.ratio),
-      ink:   dark ? 'rgba(255,255,255,0.94)' : 'rgba(17,17,17,0.92)',
-      muted: dark ? 'rgba(255,255,255,0.62)' : 'rgba(17,17,17,0.56)',
-      faint: dark ? 'rgba(255,255,255,0.46)' : 'rgba(17,17,17,0.42)',
-    };
+    const photoR = sty.bleed && !state.ratio ? 0 : PHOTO_R[state.shape];
+    let S;
+    if (gain) {
+      const n = `rgb(${gain.neutral.join(',')})`;
+      ctx.fillStyle = n; ctx.fillRect(0, 0, W, H);
+      S = { photoR, lift: false, gain: true, ink: n, muted: n, faint: n, onPhoto: () => n };
+    } else {
+      const dark = look.paint(ctx, W, H, state.prev || src) < 0.55;
+      S = {
+        photoR,
+        lift: look.lift && !(sty.bleed && !state.ratio),
+        ink:   dark ? 'rgba(255,255,255,0.94)' : 'rgba(17,17,17,0.92)',
+        muted: dark ? 'rgba(255,255,255,0.62)' : 'rgba(17,17,17,0.56)',
+        faint: dark ? 'rgba(255,255,255,0.46)' : 'rgba(17,17,17,0.42)',
+        onPhoto: (a) => `rgba(255,255,255,${a})`,
+      };
+    }
     ctx.setTransform(s, 0, 0, s, ox * s, oy * s);
-    sty.draw(ctx, L, src, v, S);
+    sty.draw(ctx, L, gain ? gain.img : src, v, S);
     ctx.restore();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     return canvas;
@@ -524,6 +589,18 @@
   const cornerIcon = (r) => `<svg viewBox="0 0 22 16" width="22" height="16" aria-hidden="true"><rect x="1.5" y="1.5" width="19" height="13" rx="${r}" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>`;
   seg($('#shape'), 'shape', [[0, 'Square', cornerIcon(0)], [1, 'Rounded', cornerIcon(4.5)]], () => state.shape, (v) => { state.shape = v; });
   seg($('#ratio'), 'ratio', [[0, 'Original'], [1, '1:1'], [0.8, '4:5'], [0.5625, '9:16']], () => state.ratio, (v) => { state.ratio = v; });
+  seg($('#hdr'), 'hdr', [[true, 'On'], [false, 'Off']], () => state.keepHdr, (v) => { state.keepHdr = v; });
+
+  // HDR is only offered for photos that have it, and only square cards can keep it
+  function syncHdr() {
+    $('#hdrBox').hidden = !state.hdr;
+    if (!state.hdr) return;
+    const hint = $('#hdrHint');
+    $('#hdr').classList.toggle('is-off', state.shape > 0);
+    hint.textContent = !state.keepHdr ? 'Saves a standard photo.'
+      : state.shape > 0 ? 'Rounded cards save as PNG, which can’t hold HDR. Choose Square to keep it.'
+      : 'Bright highlights stay bright on HDR screens. The frame and text stay at normal brightness.';
+  }
 
   /* ---- Details: one row per item, its value plus a switch ---- */
   const ROWS = [
@@ -543,6 +620,9 @@
       ['date', 'Date', '', 'datetime-local'],
       ['time', 'Time', null],
       ['location', 'Location', 'Where was this?', 'gps'],
+    ]],
+    ['Photo', [
+      ['resolution', 'Resolution', '12 MP • 4032 × 3024'],
     ]],
   ];
   const rows = {}, switches = {}, inputs = {};
@@ -631,6 +711,7 @@
   function changed() {
     if (ready) resetSave();
     syncFields();
+    syncHdr();
     draw();
   }
   function draw({ thumbsToo = true } = {}) {
@@ -663,19 +744,20 @@
     const k = Math.min(1, maxLong / Math.max(w, h));
     const c = document.createElement('canvas');
     c.width = Math.round(w * k); c.height = Math.round(h * k);
-    const x = c.getContext('2d');
+    const x = ctx2d(c);
     x.imageSmoothingQuality = 'high';
     x.drawImage(src, 0, 0, c.width, c.height);
     return c;
   }
 
-  async function useImage(full, data, gps, name) {
+  async function useImage(full, data, gps, name, hdr = null) {
     state.full = full;
+    state.hdr = hdr;
     state.prev = scaleDown(full, 2400);
     state.gps = gps;
     state.name = name;
     // Everything comes from the new photo; only your name carries over
-    state.d = { credit: '', lens: '', focal: '', aperture: '', shutter: '', iso: '', ev: '', date: '', location: '', ...data, by: state.d.by };
+    state.d = { credit: '', lens: '', focal: '', aperture: '', shutter: '', iso: '', ev: '', date: '', location: '', resolution: '', ...data, by: state.d.by };
     fillInputs();
     gpsBtn.hidden = !gps;
     await fontsReady;
@@ -690,8 +772,8 @@
     const heic = /hei[cf]/i.test(file.type) || /\.hei[cf]$/i.test(file.name);
     if (!file.type.startsWith('image/') && !heic) { setStatus('That file isn’t a photo.', true); return; }
     setStatus('Reading your photo…');
-    let ex = {};
-    try { ex = readExif(await file.arrayBuffer()); } catch { ex = {}; }
+    let ex = {}, buf = null;
+    try { buf = await file.arrayBuffer(); ex = readExif(buf); } catch { ex = {}; }
     if (state.url) URL.revokeObjectURL(state.url);
     state.url = URL.createObjectURL(file);
     const img = new Image();
@@ -704,10 +786,49 @@
         : 'Couldn’t open that photo.', true);
       return;
     }
-    const data = fromExif(ex);
-    await useImage(img, data, ex.gps, file.name.replace(/\.[^.]+$/, '') || 'photo');
+    const data = fromExif(ex, img);
+    const hdr = await loadGain(buf, ex, img);
+    await useImage(img, data, ex.gps, file.name.replace(/\.[^.]+$/, '') || 'photo', hdr);
     const found = [data.credit, data.focal, data.aperture, data.shutter, data.iso].filter(Boolean).length;
     setStatus(found ? '' : 'This photo has no camera details saved in it. You can type them in under Details.');
+  }
+
+  // The photo's HDR gain map, laid out upright and ready to draw, or null
+  async function loadGain(buf, ex, img) {
+    if (!buf || !window.FineHDR) return null;
+    const g = FineHDR.extract(new Uint8Array(buf), ex.maker);
+    if (!g) return null;
+    const url = URL.createObjectURL(new Blob([g.image], { type: g.type }));
+    try {
+      const im = new Image();
+      im.src = url;
+      await im.decode();
+      // JPEG gain maps carry no orientation of their own: turn them like the photo
+      const o = g.type === 'image/jpeg' ? ex.orientation : 1;
+      const swap = o >= 5 && o <= 8;
+      const w = im.naturalWidth, h = im.naturalHeight;
+      const c = document.createElement('canvas');
+      c.width = swap ? h : w; c.height = swap ? w : h;
+      const x = c.getContext('2d', { willReadFrequently: !!g.lut });
+      const T = { 2: [-1, 0, 0, 1, w, 0], 3: [-1, 0, 0, -1, w, h], 4: [1, 0, 0, -1, 0, h], 5: [0, 1, 1, 0, 0, 0],
+                  6: [0, 1, -1, 0, h, 0], 7: [0, -1, -1, 0, h, w], 8: [0, -1, 1, 0, 0, w] }[o];
+      if (T) x.setTransform(...T);
+      x.drawImage(im, 0, 0);
+      x.setTransform(1, 0, 0, 1, 0, 0);
+      if (g.lut) {
+        const d = x.getImageData(0, 0, c.width, c.height);
+        for (let i = 0; i < d.data.length; i += 4) { const v = g.lut[d.data[i]]; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; }
+        x.putImageData(d, 0, 0);
+      }
+      // A gain map that doesn't match the photo's shape would light the wrong places
+      const { w: pw, h: ph } = dims(img);
+      if (Math.abs(c.width / c.height - pw / ph) > 0.02) return null;
+      return { img: c, meta: g.meta, neutral: FineHDR.neutral(g.meta), scale: Math.min(1, Math.max(0.25, c.width / pw)) };
+    } catch {
+      return null;
+    } finally {
+      URL.revokeObjectURL(url);
+    }
   }
 
   fileInput.addEventListener('change', () => { loadFile(fileInput.files[0]); fileInput.value = ''; });
@@ -760,7 +881,7 @@
     setStatus('');
     await useImage(sampleImage(), {
       credit: 'Shot on iPhone 18 Pro', lens: 'Main Camera — 24 mm ƒ1.48', focal: '84 mm', aperture: 'ƒ1.8',
-      shutter: '1/60 s', iso: '250', ev: '0 ev', date: '2026-12-18T10:01',
+      shutter: '1/60 s', iso: '250', ev: '0 ev', date: '2026-12-18T10:01', resolution: '12 MP • 4032 × 3024',
     }, { lat: 1.2868, lon: 103.8545 }, 'sample');
   });
 
@@ -794,9 +915,20 @@
     try {
       // Rounded cards are saved as PNG so the corners stay see-through
       const png = state.shape > 0;
-      const c = renderTo(document.createElement('canvas'), state.full, { maxLong: png ? 5000 : 6000, maxArea: png ? 12e6 : 16e6, native: true });
+      const opts = { maxLong: png ? 5000 : 6000, maxArea: png ? 12e6 : 16e6, native: true };
+      const c = renderTo(document.createElement('canvas'), state.full, opts);
       const type = png ? 'image/png' : 'image/jpeg';
-      const blob = await new Promise((r) => c.toBlob(r, type, 0.92));
+      const toBlob = (cv, t, q) => new Promise((r, no) => cv.toBlob((b) => (b ? r(b) : no(new Error('encode'))), t, q));
+      let blob = await toBlob(c, type, 0.92);
+      if (!png && state.hdr && state.keepHdr) {
+        // HDR: the card's own gain map, same layout, joined to the card as one JPEG
+        try {
+          const g = renderTo(document.createElement('canvas'), state.full, { ...opts, gain: state.hdr });
+          const gb = await toBlob(g, 'image/jpeg', 0.9);
+          const out = FineHDR.assemble(new Uint8Array(await blob.arrayBuffer()), new Uint8Array(await gb.arrayBuffer()), state.hdr.meta);
+          blob = new Blob([out], { type });
+        } catch { /* keep the standard card */ }
+      }
       file = new File([blob], `${state.name}-fine-print.${png ? 'png' : 'jpg'}`, { type });
     } catch {
       setStatus('Couldn’t make the full-size card on this device.', true);
