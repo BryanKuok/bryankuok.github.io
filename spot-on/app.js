@@ -1615,43 +1615,72 @@
     return (paintedCache = c);
   }
 
-  // The sample: a sunset over the water, shot on iPhone 14 Plus. The file on
-  // the site has no metadata (no location); its details are listed below.
-  let sampleImg = null;
-  const sampleReady = (() => {
+  // Three sample photos, each with its own details, look and switches.
+  // The files on the site carry no metadata (no location); their details
+  // were read from the originals and are listed here.
+  const SAMPLES = [
+    {
+      name: 'sunset', src: 'sample.jpg',
+      d: { credit: 'Shot on iPhone 14 Plus', lens: 'Main Camera — 26 mm ƒ1.5', focal: '26 mm', aperture: 'ƒ1.5',
+        shutter: '1/69 s', iso: '125', ev: '0 ev', date: '2022-12-07T19:19', resolution: '9 MP • 4032 × 2268' },
+      design: { style: 'centered', look: 'light', shape: 0, ratio: 0 },
+      show: {},
+    },
+    {
+      name: 'batu-caves', src: 'sample-monkeys.jpg',
+      d: { credit: 'Shot on iPhone 16', lens: 'Main Camera — 26 mm ƒ1.6', focal: '79 mm', aperture: 'ƒ1.6',
+        shutter: '1/33 s', iso: '100', ev: '0 ev', date: '2025-02-06T10:36', resolution: '12 MP • 3024 × 4032',
+        style: 'Standard', location: 'Batu Caves, Selangor, Malaysia' },
+      design: { style: 'centered', look: 'blur', shape: 1, ratio: 0 },
+      show: { lens: true, resolution: false, style: true, location: true },
+    },
+    {
+      name: 'cat', src: 'sample-cat.jpg',
+      d: { credit: 'Shot on iPhone 18 Pro', lens: 'Main Camera — 24 mm ƒ1.48', focal: '84 mm', aperture: 'ƒ1.8',
+        shutter: '1/60 s', iso: '250', ev: '0 ev', date: '2026-12-18T10:01', resolution: '12 MP • 4032 × 3024' },
+      design: { style: 'split', look: 'dark', shape: 0, ratio: 0 },
+      show: { lens: true, date: true, time: true, resolution: false },
+    },
+  ];
+  // Load each photo; if one can't load, the painted sunset stands in
+  const sampleReady = Promise.all(SAMPLES.map((smp) => {
     const im = new Image();
-    im.src = 'sample.jpg';
-    return im.decode().then(() => (sampleImg = im), () => (sampleImg = paintedSample()));
-  })();
-  const sampleImage = () => sampleImg || paintedSample();
-  const SAMPLE = {
-    credit: 'Shot on iPhone 14 Plus', lens: 'Main Camera — 26 mm ƒ1.5', focal: '26 mm', aperture: 'ƒ1.5',
-    shutter: '1/69 s', iso: '125', ev: '0 ev', date: '2022-12-07T19:19', resolution: '9 MP • 4032 × 2268',
-  };
-  $('#sample').addEventListener('click', async () => {
+    im.src = smp.src;
+    return im.decode().then(() => (smp.img = im), () => (smp.img = paintedSample()));
+  }));
+  const sampleImage = (i = 0) => SAMPLES[i].img || paintedSample();
+  // "Try a sample" opens all three as a batch, each in its own look
+  async function openSamples(at = 0) {
     setStatus('');
     await sampleReady;
-    const img = sampleImage();
-    const found = new Set([...Object.keys(SAMPLE), 'time']);
     batch.items.forEach((it) => it.url && URL.revokeObjectURL(it.url));
-    batch.items = [{ name: 'sample', full: img, prev: img, hdr: null, d: { ...EMPTY_D, ...SAMPLE, by: batch.by }, found, gps: null, thumb: thumbOf(img) }];
-    await show(0);
-  });
+    const base = designOf();
+    batch.items = SAMPLES.map((smp, i) => {
+      const img = sampleImage(i);
+      const d = { ...EMPTY_D, ...smp.d, by: batch.by };
+      const found = new Set([...Object.keys(smp.d).filter((k) => k !== 'location'), 'time']);
+      return {
+        name: smp.name, full: img, prev: img, hdr: null, d, found, gps: null, thumb: thumbOf(img),
+        design: { ...base, ...smp.design }, show: { ...state.show, ...smp.show }, autoOff: new Set(),
+      };
+    });
+    batch.at = at;
+    await show(at);
+  }
+  $('#sample').addEventListener('click', () => openSamples(0));
 
-  // The welcome screen shows a finished card that changes look every few
-  // seconds, so the options show themselves. Tapping it starts with that look.
-  const HERO_LOOKS = [
-    { style: 'centered', look: 'light', ratio: 0, shape: 0 },
-    { style: 'split', look: 'dark', ratio: 0, shape: 0 },
-    { style: 'onphoto', look: 'light', ratio: 0, shape: 1 },
-    { style: 'centered', look: 'blur', ratio: 0, shape: 1 },
-  ];
+  // The welcome screen cycles through the three sample cards, so the styles
+  // and details show themselves. Tapping one opens the samples at that card.
   let heroAt = 0, heroTimer = 0;
   function drawHero() {
-    const keep = { d: state.d, look: state.look, ratio: state.ratio, shape: state.shape };
-    const h = HERO_LOOKS[heroAt];
-    Object.assign(state, { d: { ...SAMPLE, by: '' }, look: h.look, ratio: h.ratio, shape: h.shape });
-    try { renderTo($('#hero'), sampleImage(), { maxLong: 1400, style: h.style }); } finally { Object.assign(state, keep); }
+    const smp = SAMPLES[heroAt];
+    const keep = { d: state.d, show: state.show, ...designOf() };
+    Object.assign(state, smp.design, { d: { ...EMPTY_D, ...smp.d, by: '' }, show: { ...state.show, ...smp.show } });
+    try { renderTo($('#hero'), sampleImage(heroAt), { maxLong: 1400, style: smp.design.style }); } finally { Object.assign(state, keep); }
+    // Size each card by area, not height, so a portrait card isn't dwarfed by
+    // the landscape ones: tall cards fill the box, wide ones sit a little lower
+    const c = $('#hero');
+    c.style.height = `${Math.min(1, Math.sqrt(0.78 / (c.width / c.height))) * 100}%`;
   }
   function cycleHero() {
     clearTimeout(heroTimer);
@@ -1661,23 +1690,16 @@
       const btn = $('#heroBtn');
       btn.classList.add('is-swapping');
       setTimeout(() => {
-        heroAt = (heroAt + 1) % HERO_LOOKS.length;
+        heroAt = (heroAt + 1) % SAMPLES.length;
         drawHero();
         btn.classList.remove('is-swapping');
         cycleHero();
       }, 450);
-    }, 2600);
+    }, 3200);
   }
   $('#heroBtn').addEventListener('click', () => {
-    const h = HERO_LOOKS[heroAt];
     clearTimeout(heroTimer);
-    // Pick the same options in the panel, then open the sample
-    [...$('#styles').querySelectorAll('.tile')][STYLES.findIndex((t) => t.id === h.style)].click();
-    for (const [id, val] of [['look', h.look], ['ratio', h.ratio], ['shape', h.shape]]) {
-      const i = $(`#${id}`).querySelector(`input[value="${val}"]`);
-      if (i && !i.checked) i.click();
-    }
-    $('#sample').click();
+    openSamples(heroAt);
   });
 
   /* ---- Saving ---- */
