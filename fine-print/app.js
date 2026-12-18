@@ -613,6 +613,7 @@
   const app = document.body;
   const fileInput = $('#file');
   const preview = $('#preview');
+  const previewHdr = $('#previewHdr');
   const stage = $('#stage');
   const status = $('#status');
   const saveBtn = $('#save');
@@ -830,9 +831,47 @@
       const box = stage.getBoundingClientRect();
       const long = Math.min(2400, Math.round(Math.max(box.width, box.height, 480) * Math.min(devicePixelRatio || 1, 2)));
       renderTo(preview, state.prev, { maxLong: long });
+      queueHdrPreview(long);
     });
     if (thumbsToo) { clearTimeout(thumbTimer); thumbTimer = setTimeout(drawThumbs, 200); }
   }
+  /* ---- HDR preview ----
+     A canvas only shows standard brightness, so when the card will be saved
+     as HDR, the preview is also made as an HDR JPEG (the same gain map
+     the saved card gets) and shown as an image over the canvas. HDR screens
+     then show the highlights glowing, as the saved card will. */
+  let hdrTimer = 0, hdrJob = 0, hdrUrl = '';
+  const toBlob = (cv, t, q) => new Promise((r, no) => cv.toBlob((b) => (b ? r(b) : no(new Error('encode'))), t, q));
+  function placeHdr() {
+    Object.assign(previewHdr.style, {
+      left: preview.offsetLeft + 'px', top: preview.offsetTop + 'px',
+      width: preview.offsetWidth + 'px', height: preview.offsetHeight + 'px',
+    });
+  }
+  function hideHdr() { previewHdr.classList.remove('is-on'); }
+  function queueHdrPreview(long) {
+    hideHdr();
+    clearTimeout(hdrTimer);
+    const job = ++hdrJob;
+    if (!state.hdr || !state.keepHdr || state.shape > 0 || !state.prev) return;
+    hdrTimer = setTimeout(async () => {
+      try {
+        const g = renderTo(document.createElement('canvas'), state.prev, { maxLong: long, gain: state.hdr });
+        const [base, gain] = await Promise.all([toBlob(preview, 'image/jpeg', 0.92), toBlob(g, 'image/jpeg', 0.9)]);
+        if (job !== hdrJob) return;
+        const out = FineHDR.assemble(new Uint8Array(await base.arrayBuffer()), new Uint8Array(await gain.arrayBuffer()), state.hdr.meta);
+        const url = URL.createObjectURL(new Blob([out], { type: 'image/jpeg' }));
+        previewHdr.src = url;
+        await previewHdr.decode();
+        if (hdrUrl) URL.revokeObjectURL(hdrUrl);
+        hdrUrl = url;
+        if (job !== hdrJob) return;
+        placeHdr();
+        previewHdr.classList.add('is-on');
+      } catch { hideHdr(); }
+    }, 300);
+  }
+
   function drawThumbs() {
     if (!state.prev) return;
     const dpr = Math.min(devicePixelRatio || 1, 2);
@@ -1036,7 +1075,6 @@
       const opts = { maxLong: png ? 5000 : 6000, maxArea: png ? 12e6 : 16e6, native: true };
       const c = renderTo(document.createElement('canvas'), state.full, opts);
       const type = png ? 'image/png' : 'image/jpeg';
-      const toBlob = (cv, t, q) => new Promise((r, no) => cv.toBlob((b) => (b ? r(b) : no(new Error('encode'))), t, q));
       let blob = await toBlob(c, type, 0.92);
       if (!png && state.hdr && state.keepHdr) {
         // HDR: the card's own gain map, same layout, joined to the card as one JPEG
@@ -1070,6 +1108,7 @@
   let lastW = 0;
   new ResizeObserver(([e]) => {
     const w = Math.round(e.contentRect.width + e.contentRect.height);
+    placeHdr();
     if (Math.abs(w - lastW) > 40) { lastW = w; draw({ thumbsToo: false }); }
   }).observe(stage);
 

@@ -49,7 +49,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@1,6..72,400&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="app.css?v=12" />
+  <link rel="stylesheet" href="app.css?v=13" />
 </head>
 <body class="app">
 
@@ -110,6 +110,7 @@
         <p class="about__credit">Made by <a href="/">Bryan Kuok</a></p>
       </article>
       <canvas id="preview" class="stage__canvas" hidden></canvas>
+      <img id="previewHdr" class="stage__hdr" alt="" aria-hidden="true" />
       <p class="toast" id="status" role="status" hidden></p>
       <div class="dropzone" aria-hidden="true"><span>Drop to open</span></div>
     </section>
@@ -162,6 +163,6 @@
   <input type="file" id="file" accept="image/*,.heic,.heif" hidden />
 
   <script src="hdr.js?v=2"></script>
-  <script src="app.js?v=9"></script>
+  <script src="app.js?v=10"></script>
 </body>
 </html>

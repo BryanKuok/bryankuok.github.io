@@ -129,6 +129,16 @@ button { cursor: pointer; background: none; border: none; }
   animation: rise 0.6s var(--ease) both;
 }
 @keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+/* The HDR copy of the preview: a plain image (canvases can't show HDR),
+   laid exactly over the canvas. Hides at once on a change, fades back in. */
+.stage__hdr {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.stage__hdr.is-on { opacity: 1; transition: opacity 0.35s var(--ease); }
 .app.is-ready .welcome, .app.is-ready .about { display: none; }
 
 /* Before a photo is chosen the stage scrolls: the welcome fills the first
