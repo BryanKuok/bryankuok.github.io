@@ -339,6 +339,35 @@
     if (HAS_LS) ctx.letterSpacing = '0px';
     return w;
   }
+  /* A map pin drawn before the location. It sits on the text's baseline and is
+     about as tall as a capital letter, so it reads as part of the line. */
+  const pinW = (o) => o.size * 0.62 + o.size * 0.42;   // pin plus the gap after it
+  function pin(ctx, x, base, o, color) {
+    const h = o.size * 0.86, r = o.size * 0.31, cx = x + r, cy = base - h + r;
+    ctx.beginPath();
+    ctx.moveTo(cx, base);
+    ctx.bezierCurveTo(cx - r * 0.3, base - h * 0.3, cx - r, cy + r * 0.7, cx - r, cy);
+    ctx.arc(cx, cy, r, Math.PI, 0);
+    ctx.bezierCurveTo(cx + r, cy + r * 0.7, cx + r * 0.3, base - h * 0.3, cx, base);
+    ctx.closePath();
+    ctx.moveTo(cx + r * 0.42, cy);
+    ctx.arc(cx, cy, r * 0.42, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill('evenodd');
+  }
+  // Text with a pin before it, honouring left / centre / right alignment
+  function pinText(ctx, str, x, y, o) {
+    if (!str) return 0;
+    const pw = pinW(o), max = o.max ? o.max - pw : 0;
+    let size = o.size;
+    while (max && measure(ctx, str, { ...o, size }) > max && size > 6) size *= 0.95;
+    const so = { ...o, size };
+    const tw = measure(ctx, str, so), all = pw * size / o.size + tw;
+    const left = o.align === 'center' ? x - all / 2 : o.align === 'right' ? x - all : x;
+    pin(ctx, left, y, so, o.color);
+    text(ctx, str, left + pw * size / o.size, y, { ...so, align: 'left', max: 0 });
+    return all;
+  }
   function measure(ctx, str, o) {
     if (!str) return 0;
     ctx.font = fontOf(o, o.size);
@@ -441,9 +470,10 @@
       v.credit && { t: v.credit, o: T.credit, c: 'ink', lh: 40 * k },
       v.specs && { t: v.specs, o: T.specs, c: 'muted', lh: 34 * k, gap: v.credit ? 10 * k : 0 },
       ...v.metaList.map((t, i) => ({ t, o: T.meta, c: 'faint', lh: 28 * k, gap: i === 0 && (v.credit || v.specs) ? 14 * k : 0 })),
+      v.place && { t: v.place, o: T.meta, c: 'faint', lh: 28 * k, pin: true, gap: v.metaList.length ? 0 : (v.credit || v.specs) ? 14 * k : 0 },
     ].filter(Boolean);
     const maxW = 640;
-    const tw = lines.length ? Math.min(maxW, Math.max(...lines.map((l) => measure(mctx, l.t, l.o)))) : 0;
+    const tw = lines.length ? Math.min(maxW, Math.max(...lines.map((l) => measure(mctx, l.t, l.o) + (l.pin ? pinW(l.o) : 0)))) : 0;
     const gap = lines.length ? 72 * Math.sqrt(k) : 0;
     const x = m + pw + gap;
     return { side: true, w: x + tw + m, h: 1000, k, lines, tx: x, tw: maxW, photo: { x: m, y: m, w: pw, h: ph } };
@@ -451,7 +481,7 @@
   // Draws the side text: centred on the photo, or (split) credit at the top, the rest at the bottom
   function drawSide(ctx, L, S, split) {
     const p = L.photo;
-    const draw = (ls, y) => { for (const l of ls) { y += (l.gap || 0) + l.lh; text(ctx, l.t, L.tx, y - 8 * L.k, { ...l.o, color: S[l.c], max: L.tw }); } };
+    const draw = (ls, y) => { for (const l of ls) { y += (l.gap || 0) + l.lh; (l.pin ? pinText : text)(ctx, l.t, L.tx, y - 8 * L.k, { ...l.o, color: S[l.c], max: L.tw }); } };
     const tall = (ls) => ls.reduce((t, l) => t + (l.gap || 0) + l.lh, 0);
     if (split && L.lines.length > 1 && L.lines[0].c === 'ink') {
       const [head, ...rest] = L.lines;
@@ -473,6 +503,7 @@
           v.credit && { t: v.credit, o: T.credit, c: 'ink', lh: 34 * k },
           v.specs && { t: v.specs, o: T.specs, c: 'muted', lh: 30 * k },
           v.meta && { t: v.meta, o: T.meta, c: 'faint', lh: 26 * k },
+          v.place && { t: v.place, o: T.meta, c: 'faint', lh: 26 * k, pin: true },
         ].filter(Boolean);
         const block = lines.length ? (44 + 40) * Math.sqrt(k) + lines.reduce((t, l) => t + l.lh, 0) : m;
         return { h: m + ph + block, k, lines, photo: { x: m, y: m, w: pw, h: ph } };
@@ -483,7 +514,7 @@
         let y = L.photo.y + L.photo.h + 44 * Math.sqrt(L.k);
         for (const l of L.lines) {
           y += l.lh;
-          text(ctx, l.t, 500, y - 8 * L.k, { ...l.o, color: S[l.c], align: 'center', max: 900 });
+          (l.pin ? pinText : text)(ctx, l.t, 500, y - 8 * L.k, { ...l.o, color: S[l.c], align: 'center', max: 900 });
         }
       },
     },
@@ -493,29 +524,27 @@
         if (side) return sideLayout(a, v, 40);
         const T = type(), k = T.k;
         const m = 40, pw = 1000 - m * 2, ph = pw / a;
-        const any = v.credit || v.specs || v.meta;
-        const two = (v.credit && v.meta) || (v.specs && v.meta && !v.credit);
-        const bar = !any ? m : (two ? 118 : 96) * k;
-        return { h: m + ph + bar, m, bar, two, k, T, photo: { x: m, y: m, w: pw, h: ph } };
+        // Left column: credit (or the settings, if there's no credit), then meta, then place
+        const left = [v.credit || v.specs, v.meta, v.place].filter(Boolean).length;
+        const bar = !left ? m : [96, 96, 118, 150][left] * k;
+        return { h: m + ph + bar, m, bar, left, k, T, photo: { x: m, y: m, w: pw, h: ph } };
       },
       draw(ctx, L, src, v, S) {
         drawPhoto(ctx, src, L.photo, S);
         if (L.side) return drawSide(ctx, L, S, true);
         const { T, k } = L;
         const top = L.photo.y + L.photo.h, lx = L.m + 2, rx = 1000 - L.m - 2;
-        const y1 = top + (L.two ? 52 : 57) * k, y2 = top + 84 * k;
+        const ys = [top + (L.left > 1 ? 52 : 57) * k, top + 84 * k, top + 112 * k];
         const right = v.credit ? v.specs : '';
         const rw = Math.min(520, measure(ctx, right, T.specs));
-        text(ctx, right, rx, y1, { ...T.specs, color: S.muted, align: 'right', max: 520 });
-        const max = rx - lx - (rw ? rw + 40 : 0);
-        if (v.credit) {
-          text(ctx, v.credit, lx, y1, { ...T.credit, color: S.ink, max });
-          if (v.meta) text(ctx, v.meta, lx, y2, { ...T.meta, color: S.faint, max });
-        } else {
-          // No credit: settings take the left side
-          text(ctx, v.specs, lx, y1, { ...T.specs, color: S.muted, max: rx - lx });
-          if (v.meta) text(ctx, v.meta, lx, v.specs ? y2 : y1, { ...T.meta, color: S.faint, max: rx - lx });
-        }
+        text(ctx, right, rx, ys[0], { ...T.specs, color: S.muted, align: 'right', max: 520 });
+        const max = v.credit ? rx - lx - (rw ? rw + 40 : 0) : rx - lx;
+        // No credit: the settings take the left side
+        const head = v.credit ? [v.credit, T.credit, S.ink] : v.specs ? [v.specs, T.specs, S.muted] : null;
+        let i = 0;
+        if (head) text(ctx, head[0], lx, ys[i++], { ...head[1], color: head[2], max });
+        if (v.meta) text(ctx, v.meta, lx, ys[i++], { ...T.meta, color: S.faint, max: i > 1 ? rx - lx : max });
+        if (v.place) pinText(ctx, v.place, lx, ys[i], { ...T.meta, color: S.faint, max: i > 0 ? rx - lx : max });
       },
     },
     {
@@ -528,6 +557,7 @@
         rr(ctx, p.x, p.y, p.w, p.h, S.photoR); ctx.clip();
         ctx.drawImage(src, p.x, p.y, p.w, p.h);
         const lines = [
+          v.place && [v.place, T.meta, 0.72, 30, true],
           v.meta && [v.meta, T.meta, 0.72, 30],
           v.specs && [v.specs, T.specs, 0.82, 30],
           v.credit && [v.credit, T.credit, 1, 36],
@@ -541,8 +571,8 @@
             ctx.fillStyle = g; ctx.fillRect(p.x, b - gh, p.w, gh);
           }
           let y = b - 40 * Math.sqrt(k);
-          for (const [t, o, a, lh] of lines) {
-            text(ctx, t, 44, y, { ...o, color: S.onPhoto(a), max: 912 });
+          for (const [t, o, a, lh, isPin] of lines) {
+            (isPin ? pinText : text)(ctx, t, 44, y, { ...o, color: S.onPhoto(a), max: 912 });
             y -= lh * k;
           }
         }
@@ -579,13 +609,12 @@
     const when = parseDate(d.date);
     const metaList = [
       on('lens'),
-      on('location'),
       show.date && when ? fmt.long(when) : '',
       show.time && when ? fmt.time(when) : '',
       on('style'),
       on('resolution'),
     ].filter(Boolean);
-    return { credit, specs, meta: metaList.join('  ·  '), metaList };
+    return { credit, specs, meta: metaList.join('  ·  '), metaList, place: on('location') };
   }
 
   /* ------------------------------------------------------------
@@ -817,6 +846,7 @@
         if (key === 'iso') inp.inputMode = 'numeric';
         inp.addEventListener('input', () => {
           state.d[key] = inp.value;
+          if (key === 'by') { batch.by = inp.value; batch.items.forEach((it) => { if (it.d) it.d.by = inp.value; }); }
           if (inp.value.trim() && !state.show[key]) { state.show[key] = true; cb.checked = true; autoOff.delete(key); }
           changed();
         });
@@ -964,53 +994,240 @@
     return c;
   }
 
-  async function useImage(full, data, gps, name, hdr = null) {
-    state.full = full;
-    state.hdr = hdr;
-    state.prev = scaleDown(full, 2400);
-    state.gps = gps;
-    state.name = name;
-    // Everything comes from the new photo; only your name carries over
-    state.d = { credit: '', lens: '', focal: '', aperture: '', shutter: '', iso: '', ev: '', date: '', location: '', resolution: '', style: '', ...data, by: state.d.by };
-    // Which details the photo's metadata actually gave
-    state.found = new Set(Object.keys(data).filter((k) => (data[k] || '').trim()));
-    if (state.found.has('date')) state.found.add('time');
+  /* ---- Photos: one or many, one shared design ----
+     Each photo keeps its own details (and location); the style, background,
+     shape, size and text size apply to all of them. Only the photo on screen
+     and its neighbours stay decoded, so a long batch doesn't run an iPhone
+     out of memory. */
+  const batch = { items: [], at: -1, by: '' };
+  const EMPTY_D = { credit: '', lens: '', focal: '', aperture: '', shutter: '', iso: '', ev: '', date: '', location: '', resolution: '', style: '' };
+  const isPhoto = (f) => f.type.startsWith('image/') || /\.hei[cf]$/i.test(f.name);
+  const isHeic = (f) => /hei[cf]/i.test(f.type) || /\.hei[cf]$/i.test(f.name);
+  const thumbOf = (src) => scaleDown(src, 160).toDataURL('image/jpeg', 0.8);
+
+  function decodeItem(it) {
+    if (it.full) return Promise.resolve(true);
+    if (!it.file) return Promise.resolve(false);
+    return (it.loading ||= (async () => {
+      let ex = {}, buf = null;
+      try { buf = await it.file.arrayBuffer(); ex = readExif(buf); } catch { ex = {}; }
+      const url = URL.createObjectURL(it.file);
+      const img = new Image();
+      img.src = url;
+      try { await img.decode(); } catch { URL.revokeObjectURL(url); return false; }
+      it.url = url;
+      it.full = img;
+      it.prev = scaleDown(img, 2400);
+      it.hdr = await loadGain(buf, ex, img);
+      if (!it.d) {
+        const data = fromExif(ex, img);
+        if (buf) data.style = styleName(new Uint8Array(buf), ex);
+        it.d = { ...EMPTY_D, ...data, by: batch.by };
+        it.found = new Set(Object.keys(data).filter((k) => (data[k] || '').trim()));
+        if (it.found.has('date')) it.found.add('time');
+        it.gps = ex.gps || null;
+        it.thumb = thumbOf(img);
+      }
+      return true;
+    })().finally(() => { it.loading = null; }));
+  }
+  // Let go of decoded photos away from the one on screen
+  function evict() {
+    batch.items.forEach((it, i) => {
+      if (!it.file || !it.full || Math.abs(i - batch.at) <= 1) return;
+      it.full = it.prev = it.hdr = null;
+      if (it.url) { URL.revokeObjectURL(it.url); it.url = null; }
+    });
+  }
+
+  async function show(i, dir = 0) {
+    const it = batch.items[i];
+    if (!it) return;
+    batch.at = i;
+    syncStrip();
+    if (!it.full && !(await decodeItem(it))) return;
+    if (batch.at !== i) return;   // moved on while it was opening
+    Object.assign(state, { full: it.full, prev: it.prev, hdr: it.hdr, gps: it.gps, name: it.name, found: it.found });
+    it.d.by = batch.by;
+    state.d = it.d;
     applyFound();
     fillInputs();
-    gpsBtn.hidden = !gps;
+    gpsBtn.hidden = !it.gps;
     await fontsReady;
     app.classList.add('is-ready');
+    app.classList.toggle('is-batch', batch.items.length > 1);
     preview.hidden = false;
     saveBtn.disabled = false;
     changed();
+    if (dir) slideIn(dir);
+    const found = [it.d.credit, it.d.focal, it.d.aperture, it.d.shutter, it.d.iso].some((v) => (v || '').trim());
+    setStatus(found || !it.file ? '' : 'This photo has no camera details saved in it. You can type them in under Details.');
+    evict();
+    // Open the neighbours ahead of a swipe
+    [i + 1, i - 1].forEach((n) => { const x = batch.items[n]; if (x && !x.full) decodeItem(x).then(syncStrip); });
   }
 
-  async function loadFile(file) {
-    if (!file) return;
-    const heic = /hei[cf]/i.test(file.type) || /\.hei[cf]$/i.test(file.name);
-    if (!file.type.startsWith('image/') && !heic) { setStatus('That file isn’t a photo.', true); return; }
-    setStatus('Reading your photo…');
-    let ex = {}, buf = null;
-    try { buf = await file.arrayBuffer(); ex = readExif(buf); } catch { ex = {}; }
-    if (state.url) URL.revokeObjectURL(state.url);
-    state.url = URL.createObjectURL(file);
-    const img = new Image();
-    img.src = state.url;
-    try {
-      await img.decode();
-    } catch {
+  async function addFiles(list, replace) {
+    const files = [...(list || [])].filter(isPhoto);
+    if (!files.length) { if (list && list.length) setStatus('That file isn’t a photo.', true); return; }
+    if (replace) {
+      batch.items.forEach((it) => it.url && URL.revokeObjectURL(it.url));
+      batch.items = [];
+    }
+    const start = batch.items.length;
+    const fresh = files.map((f) => ({ file: f, name: f.name.replace(/\.[^.]+$/, '') || 'photo', heic: isHeic(f) }));
+    batch.items.push(...fresh);
+    syncStrip();
+    setStatus(files.length > 1 ? `Reading ${files.length} photos…` : 'Reading your photo…');
+    // Read each in turn: the first that opens goes on screen straight away,
+    // the rest fill in their thumbnails and details behind it
+    let shown = false, failed = [];
+    for (const it of fresh) {
+      const ok = await decodeItem(it);
+      if (!ok) { failed.push(it); continue; }
+      if (!shown) { shown = true; await show(batch.items.indexOf(it)); }
+      else { syncStrip(); evict(); }
+    }
+    if (failed.length) {
+      const cur = batch.items[batch.at];
+      batch.items = batch.items.filter((it) => !failed.includes(it));
+      batch.at = Math.max(0, batch.items.indexOf(cur));
+      app.classList.toggle('is-batch', batch.items.length > 1);
+      syncStrip();
+      const heic = failed.some((it) => it.heic);
+      const what = failed.length === 1 ? 'That photo' : `${failed.length} photos`;
       setStatus(heic
-        ? 'This browser can’t open HEIF photos. Open this page in Safari on your iPhone or Mac, or export the photo as a JPEG.'
-        : 'Couldn’t open that photo.', true);
+        ? `${what} couldn’t be opened: this browser can’t read HEIF. Open this page in Safari on your iPhone or Mac, or export as JPEG.`
+        : `${what} couldn’t be opened.`, true);
+    } else if (shown && files.length > 1 && start === 0) {
+      setStatus(`${batch.items.length} photos. Swipe or use the arrows to move between them.`);
+    }
+  }
+
+  /* ---- Moving between photos ---- */
+  const strip = $('#strip');
+  function syncStrip() {
+    strip.replaceChildren();
+    batch.items.forEach((it, i) => {
+      const cell = document.createElement('div');
+      cell.className = 'strip__cell';
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'strip__item';
+      b.setAttribute('aria-label', `Photo ${i + 1} of ${batch.items.length}`);
+      if (it.thumb) { const im = document.createElement('img'); im.src = it.thumb; im.alt = ''; b.append(im); }
+      b.addEventListener('click', () => go(i));
+      cell.append(b);
+      // The photo on screen can be taken out of the set
+      if (i === batch.at) {
+        cell.setAttribute('aria-current', 'true');
+        const x = document.createElement('button');
+        x.type = 'button';
+        x.className = 'strip__remove';
+        x.setAttribute('aria-label', `Remove photo ${i + 1}`);
+        x.innerHTML = '<svg viewBox="0 0 10 10" width="8" height="8" aria-hidden="true"><path d="M2 2l6 6M8 2 2 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+        x.addEventListener('click', () => removeAt(i));
+        cell.append(x);
+      }
+      strip.append(cell);
+    });
+    const add = document.createElement('button');
+    add.type = 'button';
+    add.className = 'strip__add';
+    add.setAttribute('aria-label', 'Add more photos');
+    add.innerHTML = '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
+    add.addEventListener('click', () => pick(false));
+    strip.append(add);
+    const cur = strip.children[batch.at];
+    if (cur) cur.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    $('#prevPhoto').disabled = batch.at <= 0;
+    $('#nextPhoto').disabled = batch.at >= batch.items.length - 1;
+    if (!saving && !ready && !readyAll) saveBtn.textContent = saveLabel();
+  }
+  function removeAt(i) {
+    const it = batch.items[i];
+    if (!it) return;
+    if (it.url) URL.revokeObjectURL(it.url);
+    batch.items.splice(i, 1);
+    if (!batch.items.length) {
+      // Nothing left: back to the welcome screen
+      batch.at = -1;
+      Object.assign(state, { full: null, prev: null, hdr: null, gps: null, found: null });
+      hideHdr();
+      preview.hidden = true;
+      saveBtn.disabled = true;
+      app.classList.remove('is-ready', 'is-batch');
+      syncStrip();
+      setStatus('');
+      cycleHero();
       return;
     }
-    const data = fromExif(ex, img);
-    if (buf) data.style = styleName(new Uint8Array(buf), ex);
-    const hdr = await loadGain(buf, ex, img);
-    await useImage(img, data, ex.gps, file.name.replace(/\.[^.]+$/, '') || 'photo', hdr);
-    const found = [data.credit, data.focal, data.aperture, data.shutter, data.iso].filter(Boolean).length;
-    setStatus(found ? '' : 'This photo has no camera details saved in it. You can type them in under Details.');
+    // Show the next photo, or the one before if it was the last
+    batch.at = -1;
+    show(Math.min(i, batch.items.length - 1));
   }
+  function go(i) {
+    if (i < 0 || i >= batch.items.length || i === batch.at) return;
+    const dir = i > batch.at ? 1 : -1;
+    // If the photo can't open, bring the current card back rather than leave a gap
+    slideOut(dir).then(() => show(i, dir)).finally(() => { if (preview.style.opacity === '0') preview.style.opacity = ''; });
+  }
+  const moving = () => [preview, previewHdr];
+  function slideOut(dir) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return Promise.resolve();
+    const a = moving().map((el) => el.animate([{ transform: el.style.transform || 'none', opacity: 1 }, { transform: `translateX(${-dir * 60}px)`, opacity: 0 }], { duration: 140, easing: 'ease-in', fill: 'forwards' }));
+    return a[0].finished.then(() => { moving().forEach((el) => { el.style.transform = ''; }); a.forEach((x) => x.cancel()); preview.style.opacity = '0'; });
+  }
+  function slideIn(dir) {
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      preview.style.opacity = '';
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      preview.animate([{ transform: `translateX(${dir * 60}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 260, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+    }));
+  }
+  $('#prevPhoto').addEventListener('click', () => go(batch.at - 1));
+  $('#nextPhoto').addEventListener('click', () => go(batch.at + 1));
+  document.addEventListener('keydown', (e) => {
+    if (!app.classList.contains('is-batch') || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.target.closest?.('input, textarea, select, [contenteditable]')) return;
+    if (e.key === 'ArrowLeft') { e.preventDefault(); go(batch.at - 1); }
+    if (e.key === 'ArrowRight') { e.preventDefault(); go(batch.at + 1); }
+  });
+  // Swipe: the card follows your finger, and a long or quick enough swipe turns the page
+  let drag = null;
+  stage.addEventListener('pointerdown', (e) => {
+    if (!app.classList.contains('is-batch') || e.button > 0 || e.target.closest('button, .strip')) return;
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), dx: 0, on: false };
+  });
+  stage.addEventListener('pointermove', (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.on) {
+      if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(dy)) { if (Math.abs(dy) > 12) drag = null; return; }
+      drag.on = true;
+      try { stage.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
+    }
+    // Resist at the ends
+    const edge = (dx > 0 && batch.at === 0) || (dx < 0 && batch.at === batch.items.length - 1);
+    drag.dx = edge ? dx * 0.25 : dx;
+    moving().forEach((el) => { el.style.transform = `translateX(${drag.dx}px)`; });
+  });
+  const endDrag = (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const { dx, on, t } = drag;
+    drag = null;
+    if (!on) return;
+    const fast = Math.abs(dx) / (performance.now() - t) > 0.5;
+    const dir = dx < 0 ? 1 : -1;
+    const to = batch.at + dir;
+    if ((Math.abs(dx) > 70 || (fast && Math.abs(dx) > 24)) && to >= 0 && to < batch.items.length) go(to);
+    else moving().forEach((el) => {
+      el.animate([{ transform: el.style.transform }, { transform: 'none' }], { duration: 200, easing: 'ease-out' });
+      el.style.transform = '';
+    });
+  };
+  stage.addEventListener('pointerup', endDrag);
+  stage.addEventListener('pointercancel', endDrag);
 
   // The photo's HDR gain map, laid out upright and ready to draw, or null
   async function loadGain(buf, ex, img) {
@@ -1050,8 +1267,10 @@
     }
   }
 
-  fileInput.addEventListener('change', () => { loadFile(fileInput.files[0]); fileInput.value = ''; });
-  document.querySelectorAll('[data-pick]').forEach((b) => b.addEventListener('click', () => fileInput.click()));
+  let pickReplaces = true;
+  function pick(replace) { pickReplaces = replace; fileInput.click(); }
+  fileInput.addEventListener('change', () => { addFiles(fileInput.files, pickReplaces); fileInput.value = ''; });
+  document.querySelectorAll('[data-pick]').forEach((b) => b.addEventListener('click', () => pick(true)));
 
   let dragDepth = 0;
   document.addEventListener('dragenter', (e) => {
@@ -1063,46 +1282,160 @@
   document.addEventListener('drop', (e) => {
     if (!dragDepth) return;
     e.preventDefault(); dragDepth = 0; app.classList.remove('is-dragging');
-    loadFile(e.dataTransfer.files[0]);
+    // Dropped photos join the ones already open
+    addFiles(e.dataTransfer.files, !app.classList.contains('is-ready'));
   });
 
   /* ---- Sample photo, so the styles can be tried without one ---- */
-  function sampleImage() {
-    const W = 1600, H = 1200;
+  // A dusk over a mountain lake, painted in layers the way a camera sees one:
+  // a soft sky with lit clouds, ridges fading into haze, a blurred and
+  // rippled reflection, glitter under the sun, then vignette and grain.
+  // Made once and reused. Stands in if the sample photo can't load.
+  let paintedCache = null;
+  function paintedSample() {
+    if (paintedCache) return paintedCache;
+    const W = 1600, H = 1200, HZ = 770;
     const c = document.createElement('canvas');
     c.width = W; c.height = H;
     const x = c.getContext('2d');
-    const sky = x.createLinearGradient(0, 0, 0, H * 0.68);
-    sky.addColorStop(0, '#1F2A55'); sky.addColorStop(0.45, '#7B4F8E');
-    sky.addColorStop(0.78, '#EE8A5E'); sky.addColorStop(1, '#FFD49A');
-    x.fillStyle = sky; x.fillRect(0, 0, W, H);
-    const sun = x.createRadialGradient(1060, 790, 0, 1060, 790, 320);
-    sun.addColorStop(0, 'rgba(255,246,210,1)'); sun.addColorStop(0.28, 'rgba(255,226,160,0.9)'); sun.addColorStop(1, 'rgba(255,200,140,0)');
-    x.fillStyle = sun; x.fillRect(0, 0, W, H);
-    const hill = (color, base, amp, seed) => {
-      x.beginPath(); x.moveTo(0, H);
-      for (let i = 0; i <= W; i += 8) x.lineTo(i, base - Math.sin(i / 230 + seed) * amp - Math.sin(i / 97 + seed * 2) * amp * 0.35);
-      x.lineTo(W, H); x.closePath(); x.fillStyle = color; x.fill();
+    let seed = 11;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const radial = (cx, cy, r, stops) => {
+      const g = x.createRadialGradient(cx, cy, 0, cx, cy, r);
+      stops.forEach(([o, col]) => g.addColorStop(o, col));
+      x.fillStyle = g; x.fillRect(cx - r, cy - r, r * 2, r * 2);
     };
-    hill('#6A4372', 760, 46, 1);
-    hill('#43294F', 830, 38, 4);
-    const sea = x.createLinearGradient(0, 860, 0, H);
-    sea.addColorStop(0, '#2B1C3A'); sea.addColorStop(1, '#120C1C');
-    x.fillStyle = sea; x.fillRect(0, 860, W, H - 860);
-    x.fillStyle = 'rgba(255,220,160,0.55)';
-    for (let i = 0; i < 26; i++) {
-      const w = 260 - i * 7 + (i % 3) * 30;
-      x.fillRect(1060 - w / 2 + ((i * 37) % 40) - 20, 880 + i * 12, w, 3);
+
+    // Sky
+    const sky = x.createLinearGradient(0, 0, 0, HZ);
+    sky.addColorStop(0, '#121838'); sky.addColorStop(0.3, '#2E2F5C'); sky.addColorStop(0.55, '#6E4D7E');
+    sky.addColorStop(0.78, '#D17B6C'); sky.addColorStop(0.93, '#F7AE7A'); sky.addColorStop(1, '#FFD19A');
+    x.fillStyle = sky; x.fillRect(0, 0, W, HZ);
+    const sx = 1030, sy = HZ - 118;
+    radial(sx, sy, 900, [[0, 'rgba(255,196,130,0.42)'], [0.45, 'rgba(255,160,120,0.12)'], [1, 'rgba(255,160,120,0)']]);
+
+    // Clouds: long thin streaks, lit warm from below near the horizon
+    for (let i = 0; i < 22; i++) {
+      const cy = 70 + Math.pow(rnd(), 0.8) * 520, cx = rnd() * W * 1.2 - W * 0.1;
+      const len = 260 + rnd() * 700, th = 8 + rnd() * 26;
+      const warm = Math.min(1, Math.max(0, (cy - 140) / 460));
+      const col = `${Math.round(120 + 135 * warm)},${Math.round(96 + 70 * warm)},${Math.round(150 - 20 * warm)}`;
+      x.save();
+      x.translate(cx, cy); x.rotate((rnd() - 0.5) * 0.06); x.scale(len / th, 1);
+      radial(0, 0, th, [[0, `rgba(${col},${0.22 + 0.3 * warm})`], [0.6, `rgba(${col},${0.08 + 0.1 * warm})`], [1, `rgba(${col},0)`]]);
+      x.restore();
     }
-    return c;
+
+    // The sun, half behind the far ridge
+    radial(sx, sy, 260, [[0, 'rgba(255,236,190,0.95)'], [0.25, 'rgba(255,214,160,0.55)'], [1, 'rgba(255,190,140,0)']]);
+    radial(sx, sy, 52, [[0, '#FFFBEF'], [0.7, '#FFF0CC'], [0.86, 'rgba(255,232,185,0.6)'], [1, 'rgba(255,225,170,0)']]);
+
+    // Ridges, far to near: each darker and less hazy, with mist at its foot
+    const ridges = [
+      { base: HZ - 40, amp: 150, col: [150, 102, 136], f: 1 },
+      { base: HZ - 18, amp: 120, col: [112, 76, 118], f: 1.4 },
+      { base: HZ - 4, amp: 96, col: [76, 52, 96], f: 1.9 },
+      { base: HZ + 2, amp: 70, col: [44, 31, 66], f: 2.6 },
+    ];
+    for (const r of ridges) {
+      const ph = [rnd() * 9, rnd() * 9, rnd() * 9, rnd() * 9];
+      x.beginPath(); x.moveTo(0, HZ + 4);
+      for (let px = 0; px <= W; px += 3) {
+        const u = px / W * r.f;
+        const n = 0.55 * Math.sin(u * 3.1 + ph[0]) + 0.28 * Math.sin(u * 7.3 + ph[1]) + 0.12 * Math.sin(u * 17 + ph[2]) + 0.05 * Math.sin(u * 41 + ph[3]);
+        x.lineTo(px, r.base - r.amp * (0.55 + 0.45 * n));
+      }
+      x.lineTo(W, HZ + 4); x.closePath();
+      const g = x.createLinearGradient(0, r.base - r.amp, 0, HZ);
+      g.addColorStop(0, `rgb(${r.col.join(',')})`);
+      g.addColorStop(1, `rgb(${r.col.map((v, k) => Math.round(v * 0.72 + [255, 170, 140][k] * 0.28)).join(',')})`);
+      x.fillStyle = g; x.fill();
+      const mist = x.createLinearGradient(0, r.base - r.amp * 0.5, 0, r.base + 6);
+      mist.addColorStop(0, 'rgba(255,190,150,0)'); mist.addColorStop(1, 'rgba(255,190,150,0.16)');
+      x.fillStyle = mist; x.fillRect(0, r.base - r.amp * 0.5, W, r.amp * 0.5 + 6);
+    }
+
+    // Water: the scene above, flipped, softened and rippled
+    const depth = H - HZ;
+    const refl = document.createElement('canvas');
+    refl.width = W; refl.height = depth;
+    const rc = refl.getContext('2d');
+    rc.translate(0, depth); rc.scale(1, -1);
+    rc.drawImage(c, 0, HZ - depth, W, depth, 0, 0, W, depth);
+    // Soften it with a box blur (shifted copies averaged), mostly vertical as on water
+    const boxBlur = (cv, dx, dy, n) => {
+      const out = document.createElement('canvas');
+      out.width = cv.width; out.height = cv.height;
+      const o = out.getContext('2d');
+      o.drawImage(cv, 0, 0);   // a full copy underneath keeps the edges solid
+      for (let k = 0; k < n; k++) {
+        o.globalAlpha = 1 / (k + 2);
+        o.drawImage(cv, (k - (n - 1) / 2) * dx, (k - (n - 1) / 2) * dy);
+      }
+      return out;
+    };
+    const soft = boxBlur(boxBlur(refl, 0, 3, 9), 3, 0, 5);
+    x.fillStyle = '#5C4366'; x.fillRect(0, HZ, W, depth);
+    for (let y = 0; y < depth; y += 2) {
+      const t = y / depth;
+      // Gentle waves: small near the shore, larger towards the viewer
+      const off = (Math.sin(y * 0.21) * 0.6 + Math.sin(y * 0.057 + 1.3) * 0.4) * (1.5 + t * 9);
+      x.drawImage(soft, 0, y, W, 2, off - 24, HZ + y, W + 48, 2);
+    }
+    const shade = x.createLinearGradient(0, HZ, 0, H);
+    shade.addColorStop(0, 'rgba(14,10,30,0.18)'); shade.addColorStop(1, 'rgba(8,6,20,0.62)');
+    x.fillStyle = shade; x.fillRect(0, HZ, W, depth);
+    // Glitter under the sun: short broken dashes that spread with distance
+    for (let y = HZ + 6; y < H; y += 3 + Math.floor(rnd() * 4)) {
+      const t = (y - HZ) / depth;
+      const spread = 30 + t * 220;
+      for (let k = 0; k < 2 + t * 4; k++) {
+        const dx = (rnd() + rnd() + rnd() - 1.5) * spread;
+        const w = (6 + rnd() * 30) * (1 - Math.abs(dx) / (spread * 1.6));
+        if (w <= 1) continue;
+        x.fillStyle = `rgba(255,${Math.round(215 + 30 * rnd())},${Math.round(160 + 40 * rnd())},${(0.55 - t * 0.35) * (1 - Math.abs(dx) / (spread * 1.5))})`;
+        x.fillRect(sx + dx - w / 2, y, w, 1 + t * 1.5);
+      }
+    }
+    // A dark line where the shore meets the water
+    const shore = x.createLinearGradient(0, HZ - 2, 0, HZ + 8);
+    shore.addColorStop(0, 'rgba(20,14,34,0)'); shore.addColorStop(0.45, 'rgba(20,14,34,0.32)'); shore.addColorStop(1, 'rgba(20,14,34,0)');
+    x.fillStyle = shore; x.fillRect(0, HZ - 2, W, 10);
+
+    // Lens: vignette and fine grain
+    const v = x.createRadialGradient(W * 0.55, H * 0.5, H * 0.35, W * 0.55, H * 0.5, H * 1.05);
+    v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,0.38)');
+    x.fillStyle = v; x.fillRect(0, 0, W, H);
+    const img = x.getImageData(0, 0, W, H), d = img.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const n = (rnd() - 0.5) * 10;
+      d[i] += n; d[i + 1] += n; d[i + 2] += n;
+    }
+    x.putImageData(img, 0, 0);
+    return (paintedCache = c);
   }
+
+  // The sample: a sunset over the water, shot on iPhone 14 Plus. The file on
+  // the site has no metadata (no location); its details are listed below.
+  let sampleImg = null;
+  const sampleReady = (() => {
+    const im = new Image();
+    im.src = 'sample.jpg';
+    return im.decode().then(() => (sampleImg = im), () => (sampleImg = paintedSample()));
+  })();
+  const sampleImage = () => sampleImg || paintedSample();
   const SAMPLE = {
-    credit: 'Shot on iPhone 18 Pro', lens: 'Main Camera — 24 mm ƒ1.48', focal: '84 mm', aperture: 'ƒ1.8',
-    shutter: '1/60 s', iso: '250', ev: '0 ev', date: '2026-12-18T10:01', resolution: '12 MP • 4032 × 3024', style: 'Standard',
+    credit: 'Shot on iPhone 14 Plus', lens: 'Main Camera — 26 mm ƒ1.5', focal: '26 mm', aperture: 'ƒ1.5',
+    shutter: '1/69 s', iso: '125', ev: '0 ev', date: '2022-12-07T19:19', resolution: '9 MP • 4032 × 2268',
   };
   $('#sample').addEventListener('click', async () => {
     setStatus('');
-    await useImage(sampleImage(), { ...SAMPLE }, { lat: 1.2868, lon: 103.8545 }, 'sample');
+    await sampleReady;
+    const img = sampleImage();
+    const found = new Set([...Object.keys(SAMPLE), 'time']);
+    batch.items.forEach((it) => it.url && URL.revokeObjectURL(it.url));
+    batch.items = [{ name: 'sample', full: img, prev: img, hdr: null, d: { ...EMPTY_D, ...SAMPLE, by: batch.by }, found, gps: null, thumb: thumbOf(img) }];
+    await show(0);
   });
 
   // The welcome screen shows a finished card that changes look every few
@@ -1110,7 +1443,7 @@
   const HERO_LOOKS = [
     { style: 'centered', look: 'light', ratio: 0, shape: 0 },
     { style: 'split', look: 'dark', ratio: 0, shape: 0 },
-    { style: 'onphoto', look: 'light', ratio: 0.8, shape: 1 },
+    { style: 'onphoto', look: 'light', ratio: 0, shape: 1 },
     { style: 'centered', look: 'blur', ratio: 1, shape: 1 },
   ];
   let heroAt = 0, heroTimer = 0;
@@ -1150,7 +1483,9 @@
   /* ---- Saving ---- */
   const coarse = matchMedia('(pointer: coarse)').matches;
   let ready = null;
-  const saveLabel = saveBtn.textContent;
+  // One button: "Save" for a single photo, "Save all" for a batch
+  const saveLabel = () => (batch.items.length > 1 ? 'Save all' : 'Save');
+  let saving = false;
 
   function download(file) {
     const a = document.createElement('a');
@@ -1163,34 +1498,41 @@
     if (coarse && navigator.canShare && navigator.canShare({ files: [file] })) await navigator.share({ files: [file] });
     else download(file);
   }
-  function resetSave() { ready = null; saveBtn.textContent = saveLabel; saveBtn.disabled = !state.full; }
+  function resetSave() { ready = null; readyAll = null; saving = false; saveBtn.textContent = saveLabel(); saveBtn.disabled = !state.full; }
+
+  // Renders the photo on screen as a full-size card file
+  async function makeCard() {
+    // Rounded cards are saved as PNG so the corners stay see-through
+    const png = state.shape > 0;
+    const opts = { maxLong: png ? 5000 : 6000, maxArea: png ? 12e6 : 16e6, native: true };
+    const c = renderTo(document.createElement('canvas'), state.full, opts);
+    const type = png ? 'image/png' : 'image/jpeg';
+    let blob = await toBlob(c, type, 0.92);
+    if (!png && state.hdr && state.keepHdr) {
+      // HDR: the card's own gain map, same layout, joined to the card as one JPEG
+      try {
+        const g = renderTo(document.createElement('canvas'), state.full, { ...opts, gain: state.hdr });
+        const gb = await toBlob(g, 'image/jpeg', 0.9);
+        const out = FineHDR.assemble(new Uint8Array(await blob.arrayBuffer()), new Uint8Array(await gb.arrayBuffer()), state.hdr.meta);
+        blob = new Blob([out], { type });
+      } catch { /* keep the standard card */ }
+    }
+    return new File([blob], `${state.name}-spot-on.${png ? 'png' : 'jpg'}`, { type });
+  }
 
   saveBtn.addEventListener('click', async () => {
-    if (!state.full) return;
+    if (!state.full || saving) return;
+    if (batch.items.length > 1) return saveAll();
     if (ready) {
       const f = ready; resetSave();
       try { await deliver(f); } catch (e) { if (e.name !== 'AbortError') download(f); }
       return;
     }
-    saveBtn.disabled = true; saveBtn.textContent = 'Rendering…';
+    saving = true; saveBtn.disabled = true; saveBtn.textContent = 'Rendering…';
     let file;
     try {
-      // Rounded cards are saved as PNG so the corners stay see-through
-      const png = state.shape > 0;
-      const opts = { maxLong: png ? 5000 : 6000, maxArea: png ? 12e6 : 16e6, native: true };
-      const c = renderTo(document.createElement('canvas'), state.full, opts);
-      const type = png ? 'image/png' : 'image/jpeg';
-      let blob = await toBlob(c, type, 0.92);
-      if (!png && state.hdr && state.keepHdr) {
-        // HDR: the card's own gain map, same layout, joined to the card as one JPEG
-        try {
-          const g = renderTo(document.createElement('canvas'), state.full, { ...opts, gain: state.hdr });
-          const gb = await toBlob(g, 'image/jpeg', 0.9);
-          const out = FineHDR.assemble(new Uint8Array(await blob.arrayBuffer()), new Uint8Array(await gb.arrayBuffer()), state.hdr.meta);
-          blob = new Blob([out], { type });
-        } catch { /* keep the standard card */ }
-      }
-      file = new File([blob], `${state.name}-spot-on.${png ? 'png' : 'jpg'}`, { type });
+      file = await makeCard();
+      saving = false;
     } catch {
       setStatus('Couldn’t make the full-size card on this device.', true);
       resetSave(); return;
@@ -1209,6 +1551,57 @@
     }
   });
 
+  /* ---- Save all: every photo in the batch, with the same design ---- */
+  let readyAll = null;
+  async function deliverAll(files) {
+    if (coarse && navigator.canShare && navigator.canShare({ files })) { await navigator.share({ files }); return; }
+    // Computers: one download each, a moment apart so the browser keeps them all
+    for (const f of files) { download(f); await new Promise((r) => setTimeout(r, 350)); }
+  }
+  async function saveAll() {
+    if (readyAll) {
+      const fs = readyAll; resetSave();
+      try { await deliverAll(fs); } catch (e) { if (e.name !== 'AbortError') for (const f of fs) download(f); }
+      return;
+    }
+    const keep = { full: state.full, prev: state.prev, hdr: state.hdr, gps: state.gps, name: state.name, found: state.found, d: state.d, show: { ...state.show } };
+    const keepOff = new Set(autoOff);
+    const files = [];
+    saving = true; saveBtn.disabled = true;
+    try {
+      for (let i = 0; i < batch.items.length; i++) {
+        saveBtn.textContent = `Rendering ${i + 1} of ${batch.items.length}…`;
+        const it = batch.items[i];
+        if (!(await decodeItem(it))) continue;
+        // Each photo gets its own details; rows its metadata lacks stay off
+        Object.assign(state, { full: it.full, hdr: it.hdr, name: it.name, found: it.found, d: it.d, show: { ...keep.show } });
+        autoOff.clear(); keepOff.forEach((k) => autoOff.add(k));
+        applyFound();
+        files.push(await makeCard());
+        if (Math.abs(i - batch.at) > 1 && it.file) { it.full = it.prev = it.hdr = null; if (it.url) { URL.revokeObjectURL(it.url); it.url = null; } }
+      }
+    } catch {
+      setStatus('Couldn’t make all the cards on this device. Try saving them one at a time.', true);
+    } finally {
+      Object.assign(state, keep);
+      autoOff.clear(); keepOff.forEach((k) => autoOff.add(k));
+      saving = false;
+    }
+    if (!files.length) { resetSave(); return; }
+    try {
+      await deliverAll(files);
+      resetSave();
+    } catch (e) {
+      if (e.name === 'NotAllowedError') {
+        // Rendering took long enough that the browser no longer counts the tap
+        readyAll = files; saveBtn.disabled = false; saveBtn.textContent = `Tap to save ${files.length}`;
+      } else {
+        if (e.name !== 'AbortError') for (const f of files) download(f);
+        resetSave();
+      }
+    }
+  }
+
   // Keep the preview sharp when the stage changes size
   let lastW = 0;
   new ResizeObserver(([e]) => {
@@ -1220,6 +1613,6 @@
   // Canvas text needs the font loaded first
   const fontsReady = Promise.all(['400 20px "Inter"', '500 20px "Inter"']
     .map((f) => document.fonts.load(f).catch(() => {}))).then(() => document.fonts.ready);
-  fontsReady.then(() => { drawHero(); draw(); cycleHero(); });
+  Promise.all([fontsReady, sampleReady]).then(() => { drawHero(); draw(); cycleHero(); });
   setSize(state.textScale);
 })();

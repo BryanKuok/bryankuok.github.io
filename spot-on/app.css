@@ -141,6 +141,92 @@ button { cursor: pointer; background: none; border: none; }
 .stage__hdr.is-on { opacity: 1; transition: opacity 0.35s var(--ease); }
 .app.is-ready .welcome { display: none; }
 
+/* ---------- Several photos: a filmstrip below the card, arrows beside it ---------- */
+.stage { touch-action: pan-y; }
+.strip, .stage__nav { display: none; }
+.app.is-ready .strip {
+  position: absolute;
+  left: 50%;
+  bottom: 0.875rem;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 6px;
+  max-width: calc(100% - 2rem);
+  padding: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  background: rgba(17, 17, 18, 0.72);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.strip::-webkit-scrollbar { display: none; }
+.strip button {
+  flex: none;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: var(--track);
+  cursor: pointer;
+  outline: 1.5px solid transparent;
+  outline-offset: 1px;
+  transition: opacity 0.2s var(--ease), outline-color 0.2s var(--ease);
+}
+.strip__cell { position: relative; flex: none; }
+.strip__item { display: block; opacity: 0.5; overflow: hidden; }
+.strip__item:hover { opacity: 0.8; }
+.strip__cell[aria-current="true"] .strip__item { opacity: 1; outline-color: var(--paper); }
+/* Remove: a small badge on the photo on screen */
+.strip .strip__remove {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  color: var(--wall);
+  background: var(--paper);
+  border-radius: 50%;
+  outline: none;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+}
+.strip .strip__remove:focus-visible { outline: 1.5px solid var(--paper); outline-offset: 1px; }
+/* A bigger touch target than it looks */
+.strip__remove::after { content: ""; position: absolute; inset: -6px; }
+.strip__item img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.strip__add { display: grid; place-items: center; color: var(--ink-2); background: transparent !important; border: 1px dashed var(--line-2) !important; }
+.strip__add:hover { color: var(--ink); }
+.strip button:focus-visible { outline-color: var(--paper); }
+/* Room for the strip under the card */
+.app.is-ready .stage { padding-bottom: calc(50px + 1.75rem); }
+.app.is-ready .toast { bottom: calc(50px + 1.5rem); }
+.app.is-batch .stage__nav {
+  position: absolute;
+  top: calc(50% - 25px);
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  translate: 0 -50%;
+  color: var(--ink);
+  background: rgba(17, 17, 18, 0.66);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  cursor: pointer;
+  transition: opacity 0.2s var(--ease);
+}
+.stage__nav--prev { left: 0.75rem; }
+.stage__nav--next { right: 0.75rem; }
+.stage__nav:disabled { opacity: 0; pointer-events: none; }
+/* Touch screens swipe instead */
+@media (pointer: coarse) { .app.is-batch .stage__nav { display: none; } }
+
 /* Before a photo is chosen the stage scrolls: the welcome fills the first
    screen, and a short plain description sits below it */
 .app:not(.is-ready) .stage { display: block; overflow-y: auto; }

@@ -49,7 +49,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@1,6..72,400&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="app.css?v=16" />
+  <link rel="stylesheet" href="app.css?v=18" />
 </head>
 <body class="app">
 
@@ -59,7 +59,6 @@
       <span>Spot <em>On</em></span>
     </a>
     <div class="topbar__actions">
-      <button type="button" class="btn btn--text" data-pick>New photo</button>
       <button type="button" class="btn btn--primary" id="save" disabled>Save</button>
     </div>
   </header>
@@ -74,16 +73,19 @@
         <p class="welcome__kicker">EXIF watermark for iPhone photos</p>
         <h1 class="welcome__title">Design your own <em>photo card.</em></h1>
         <p class="welcome__lede">
-          Add a photo from your iPhone. Its camera, lens and exposure are filled in for you.
+          Add photos from your iPhone. Their camera, lens and exposure are filled in for you.
         </p>
         <div class="welcome__actions">
-          <button type="button" class="btn btn--primary btn--lg" data-pick>Choose a photo</button>
+          <button type="button" class="btn btn--primary btn--lg" data-pick>Choose photos</button>
           <button type="button" class="btn btn--text btn--lg" id="sample">Try a sample</button>
         </div>
         <p class="welcome__note">Nothing is uploaded. Your photo stays on this device.</p>
       </div>
       <canvas id="preview" class="stage__canvas" hidden></canvas>
       <img id="previewHdr" class="stage__hdr" alt="" aria-hidden="true" />
+      <button type="button" class="stage__nav stage__nav--prev" id="prevPhoto" aria-label="Previous photo"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button type="button" class="stage__nav stage__nav--next" id="nextPhoto" aria-label="Next photo"><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="m6 3 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <div class="strip" id="strip" aria-label="Your photos"></div>
       <p class="toast" id="status" role="status" hidden></p>
       <div class="dropzone" aria-hidden="true"><span>Drop to open</span></div>
     </section>
@@ -133,9 +135,9 @@
     </aside>
   </main>
 
-  <input type="file" id="file" accept="image/*,.heic,.heif" hidden />
+  <input type="file" id="file" accept="image/*,.heic,.heif" multiple hidden />
 
   <script src="hdr.js?v=2"></script>
-  <script src="app.js?v=15"></script>
+  <script src="app.js?v=25"></script>
 </body>
 </html>
