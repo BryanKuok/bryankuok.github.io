@@ -1,5 +1,5 @@
 /* ============================================================
-   FINE PRINT — turn an iPhone photo into a card with its shot data.
+   SPOT ON — turn an iPhone photo into a card with its shot data.
    Everything runs in the browser: the photo is never uploaded.
 
    Photo first: a quiet frame and a small credit line, in the spirit
@@ -430,10 +430,43 @@
     return { k, credit: scaled(BASE.credit, k), specs: scaled(BASE.specs, k), meta: scaled(BASE.meta, k) };
   }
 
+  /* Side layout: for a portrait photo on a landscape card (a 16:9 video frame,
+     say), the details sit to the right of the photo instead of under it.
+     Units: the photo column is 1000 tall; the width follows the text. */
+  const mctx = document.createElement('canvas').getContext('2d');
+  function sideLayout(a, v, m) {
+    const T = type(), k = T.k;
+    const ph = 1000 - m * 2, pw = ph * a;
+    const lines = [
+      v.credit && { t: v.credit, o: T.credit, c: 'ink', lh: 40 * k },
+      v.specs && { t: v.specs, o: T.specs, c: 'muted', lh: 34 * k, gap: v.credit ? 10 * k : 0 },
+      ...v.metaList.map((t, i) => ({ t, o: T.meta, c: 'faint', lh: 28 * k, gap: i === 0 && (v.credit || v.specs) ? 14 * k : 0 })),
+    ].filter(Boolean);
+    const maxW = 640;
+    const tw = lines.length ? Math.min(maxW, Math.max(...lines.map((l) => measure(mctx, l.t, l.o)))) : 0;
+    const gap = lines.length ? 72 * Math.sqrt(k) : 0;
+    const x = m + pw + gap;
+    return { side: true, w: x + tw + m, h: 1000, k, lines, tx: x, tw: maxW, photo: { x: m, y: m, w: pw, h: ph } };
+  }
+  // Draws the side text: centred on the photo, or (split) credit at the top, the rest at the bottom
+  function drawSide(ctx, L, S, split) {
+    const p = L.photo;
+    const draw = (ls, y) => { for (const l of ls) { y += (l.gap || 0) + l.lh; text(ctx, l.t, L.tx, y - 8 * L.k, { ...l.o, color: S[l.c], max: L.tw }); } };
+    const tall = (ls) => ls.reduce((t, l) => t + (l.gap || 0) + l.lh, 0);
+    if (split && L.lines.length > 1 && L.lines[0].c === 'ink') {
+      const [head, ...rest] = L.lines;
+      draw([head], p.y - 4 * L.k);
+      draw(rest.map((l, i) => (i === 0 ? { ...l, gap: 0 } : l)), p.y + p.h - tall(rest.map((l, i) => (i === 0 ? { ...l, gap: 0 } : l))) + 6 * L.k);
+    } else {
+      draw(L.lines, p.y + (p.h - tall(L.lines)) / 2);
+    }
+  }
+
   const STYLES = [
     {
       id: 'centered', name: 'Centered',
-      layout(a, v) {
+      layout(a, v, side) {
+        if (side) return sideLayout(a, v, 48);
         const T = type(), k = T.k;
         const m = 48, pw = 1000 - m * 2, ph = pw / a;
         const lines = [
@@ -446,6 +479,7 @@
       },
       draw(ctx, L, src, v, S) {
         drawPhoto(ctx, src, L.photo, S);
+        if (L.side) return drawSide(ctx, L, S, false);
         let y = L.photo.y + L.photo.h + 44 * Math.sqrt(L.k);
         for (const l of L.lines) {
           y += l.lh;
@@ -455,7 +489,8 @@
     },
     {
       id: 'split', name: 'Split',
-      layout(a, v) {
+      layout(a, v, side) {
+        if (side) return sideLayout(a, v, 40);
         const T = type(), k = T.k;
         const m = 40, pw = 1000 - m * 2, ph = pw / a;
         const any = v.credit || v.specs || v.meta;
@@ -465,6 +500,7 @@
       },
       draw(ctx, L, src, v, S) {
         drawPhoto(ctx, src, L.photo, S);
+        if (L.side) return drawSide(ctx, L, S, true);
         const { T, k } = L;
         const top = L.photo.y + L.photo.h, lx = L.m + 2, rx = 1000 - L.m - 2;
         const y1 = top + (L.two ? 52 : 57) * k, y2 = top + 84 * k;
@@ -530,6 +566,7 @@
     },
     d: { credit: '', by: '', lens: '', focal: '', aperture: '', shutter: '', iso: '', ev: '', date: '', location: '', resolution: '', style: '' },
     gps: null,
+    found: null,   // details the photo's metadata filled in; null shows every row
   };
 
   // What goes on the card, after the switches
@@ -540,15 +577,15 @@
     const credit = [on('credit'), by && `by ${by}`].filter(Boolean).join(' ');
     const specs = [on('focal'), on('aperture'), on('shutter'), on('iso') && `ISO ${on('iso')}`, on('ev')].filter(Boolean).join('    ');
     const when = parseDate(d.date);
-    const meta = [
+    const metaList = [
       on('lens'),
       on('location'),
       show.date && when ? fmt.long(when) : '',
       show.time && when ? fmt.time(when) : '',
       on('style'),
       on('resolution'),
-    ].filter(Boolean).join('  ·  ');
-    return { credit, specs, meta };
+    ].filter(Boolean);
+    return { credit, specs, meta: metaList.join('  ·  '), metaList };
   }
 
   /* ------------------------------------------------------------
@@ -563,13 +600,16 @@
     const sty = styleById[style], look = LOOKS[state.look];
     const v = view();
     const { w: iw, h: ih } = dims(src);
-    const L = sty.layout(iw / ih, v);
-    let cw = 1000, ch = L.h, ox = 0, oy = 0;
+    // A portrait photo on a landscape card puts the details beside it
+    const side = state.ratio > 1 && iw < ih;
+    const L = sty.layout(iw / ih, v, side);
+    const lw = L.w || 1000;
+    let cw = lw, ch = L.h, ox = 0, oy = 0;
     if (state.ratio) {
       const padK = sty.bleed ? 1 : 1.06;
-      const gw = 1000 * padK, gh = L.h * padK;
+      const gw = lw * padK, gh = L.h * padK;
       if (gw / gh > state.ratio) { cw = gw; ch = gw / state.ratio; } else { ch = gh; cw = gh * state.ratio; }
-      ox = (cw - 1000) / 2; oy = (ch - L.h) / 2;
+      ox = (cw - lw) / 2; oy = (ch - L.h) / 2;
     }
     let s = native ? Math.max(iw / L.photo.w, 2400 / Math.max(cw, ch)) : maxLong / Math.max(cw, ch);
     s = Math.min(s, maxLong / Math.max(cw, ch), Math.sqrt(maxArea / (cw * ch)));
@@ -664,7 +704,7 @@
   ], () => state.look, (v) => { state.look = v; });
   const cornerIcon = (r) => `<svg viewBox="0 0 22 16" width="22" height="16" aria-hidden="true"><rect x="1.5" y="1.5" width="19" height="13" rx="${r}" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>`;
   seg($('#shape'), 'shape', [[0, 'Square', cornerIcon(0)], [1, 'Rounded', cornerIcon(4.5)]], () => state.shape, (v) => { state.shape = v; });
-  seg($('#ratio'), 'ratio', [[0, 'Original'], [1, '1:1'], [0.8, '4:5'], [0.5625, '9:16']], () => state.ratio, (v) => { state.ratio = v; });
+  seg($('#ratio'), 'ratio', [[0, 'Original'], [1, '1:1'], [0.8, '4:5'], [0.5625, '9:16'], [16 / 9, '16:9']], () => state.ratio, (v) => { state.ratio = v; });
   // Text size: scales the card's type; 100% is the original small credit
   // Stops for common uses: prints and screens viewed up close, a phone feed post,
   // and a full-screen Story. The slider snaps to them when it comes near.
@@ -733,7 +773,7 @@
       ['resolution', 'Resolution', '12 MP • 4032 × 3024'],
     ]],
   ];
-  const rows = {}, switches = {}, inputs = {};
+  const rows = {}, switches = {}, inputs = {}, tags = {};
   let gpsBtn = null, timeHint = null;
 
   ROWS.forEach(([group, items]) => {
@@ -752,7 +792,7 @@
       cb.type = 'checkbox';
       cb.checked = state.show[key];
       cb.setAttribute('aria-label', `Show ${label.toLowerCase()} on the card`);
-      cb.addEventListener('change', () => { state.show[key] = cb.checked; changed(); });
+      cb.addEventListener('change', () => { state.show[key] = cb.checked; autoOff.delete(key); changed(); });
       sw.append(cb, document.createElement('span'));
 
       const body = document.createElement('div');
@@ -760,18 +800,24 @@
       const name = document.createElement('span');
       name.className = 'field__label';
       name.textContent = label;
+      const tag = document.createElement('span');
+      tag.className = 'field__tag';
+      tag.textContent = 'Not in photo';
+      tag.title = 'This photo’s metadata doesn’t include it. Type it in to add it.';
+      tag.hidden = true;
+      name.append(tag);
       body.append(name);
 
       if (placeholder !== null) {
         const inp = document.createElement('input');
         inp.className = 'field__input';
         inp.type = kind === 'datetime-local' ? 'datetime-local' : 'text';
-        inp.placeholder = placeholder;
+        inp.placeholder = inp.dataset.hint = placeholder;
         inp.setAttribute('aria-label', label);
         if (key === 'iso') inp.inputMode = 'numeric';
         inp.addEventListener('input', () => {
           state.d[key] = inp.value;
-          if (inp.value.trim() && !state.show[key]) { state.show[key] = true; cb.checked = true; }
+          if (inp.value.trim() && !state.show[key]) { state.show[key] = true; cb.checked = true; autoOff.delete(key); }
           changed();
         });
         inputs[key] = inp;
@@ -800,12 +846,32 @@
       }
       row.append(body, ...(extra ? [extra] : []), sw);
       g.append(row);
-      rows[key] = row; switches[key] = cb;
+      rows[key] = row; switches[key] = cb; tags[key] = tag;
     });
     $('#fields').append(g);
   });
 
+  // Details that only come from the photo's metadata. A row the photo
+  // couldn't fill gets a "Not in photo" tag, an empty field and its switch off.
+  const FROM_PHOTO = new Set(['credit', 'lens', 'focal', 'aperture', 'shutter', 'iso', 'ev', 'date', 'time', 'style', 'resolution']);
+  const missing = (k) => !!state.found && FROM_PHOTO.has(k) && !state.found.has(k);
+  // Switches turned off only because the photo lacked the detail; they come
+  // back on for a photo that has it, unless you've touched them since
+  const autoOff = new Set();
+  function applyFound() {
+    for (const k of FROM_PHOTO) {
+      if (missing(k)) { if (state.show[k]) { state.show[k] = false; autoOff.add(k); } }
+      else if (autoOff.has(k)) { state.show[k] = true; autoOff.delete(k); }
+    }
+  }
   function syncFields() {
+    for (const [k, row] of Object.entries(rows)) {
+      const miss = missing(k);
+      tags[k].hidden = !miss;
+      switches[k].checked = !!state.show[k];
+      const inp = inputs[k];
+      if (inp) inp.placeholder = miss ? '' : inp.dataset.hint;
+    }
     for (const [k, row] of Object.entries(rows)) {
       const val = k === 'time' ? state.d.date : state.d[k];
       row.classList.toggle('is-empty', !String(val || '').trim());
@@ -906,6 +972,10 @@
     state.name = name;
     // Everything comes from the new photo; only your name carries over
     state.d = { credit: '', lens: '', focal: '', aperture: '', shutter: '', iso: '', ev: '', date: '', location: '', resolution: '', style: '', ...data, by: state.d.by };
+    // Which details the photo's metadata actually gave
+    state.found = new Set(Object.keys(data).filter((k) => (data[k] || '').trim()));
+    if (state.found.has('date')) state.found.add('time');
+    applyFound();
     fillInputs();
     gpsBtn.hidden = !gps;
     await fontsReady;
@@ -1035,12 +1105,47 @@
     await useImage(sampleImage(), { ...SAMPLE }, { lat: 1.2868, lon: 103.8545 }, 'sample');
   });
 
-  // The welcome screen shows a finished card, so it's clear what you'll make
+  // The welcome screen shows a finished card that changes look every few
+  // seconds, so the options show themselves. Tapping it starts with that look.
+  const HERO_LOOKS = [
+    { style: 'centered', look: 'light', ratio: 0, shape: 0 },
+    { style: 'split', look: 'dark', ratio: 0, shape: 0 },
+    { style: 'onphoto', look: 'light', ratio: 0.8, shape: 1 },
+    { style: 'centered', look: 'blur', ratio: 1, shape: 1 },
+  ];
+  let heroAt = 0, heroTimer = 0;
   function drawHero() {
-    const keep = state.d;
-    state.d = { ...SAMPLE, by: '' };
-    try { renderTo($('#hero'), sampleImage(), { maxLong: 900, style: 'centered' }); } finally { state.d = keep; }
+    const keep = { d: state.d, look: state.look, ratio: state.ratio, shape: state.shape };
+    const h = HERO_LOOKS[heroAt];
+    Object.assign(state, { d: { ...SAMPLE, by: '' }, look: h.look, ratio: h.ratio, shape: h.shape });
+    try { renderTo($('#hero'), sampleImage(), { maxLong: 900, style: h.style }); } finally { Object.assign(state, keep); }
   }
+  function cycleHero() {
+    clearTimeout(heroTimer);
+    if (app.classList.contains('is-ready') || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    heroTimer = setTimeout(() => {
+      if (document.hidden || app.classList.contains('is-ready')) return cycleHero();
+      const btn = $('#heroBtn');
+      btn.classList.add('is-swapping');
+      setTimeout(() => {
+        heroAt = (heroAt + 1) % HERO_LOOKS.length;
+        drawHero();
+        btn.classList.remove('is-swapping');
+        cycleHero();
+      }, 450);
+    }, 2600);
+  }
+  $('#heroBtn').addEventListener('click', () => {
+    const h = HERO_LOOKS[heroAt];
+    clearTimeout(heroTimer);
+    // Pick the same options in the panel, then open the sample
+    [...$('#styles').querySelectorAll('.tile')][STYLES.findIndex((t) => t.id === h.style)].click();
+    for (const [id, val] of [['look', h.look], ['ratio', h.ratio], ['shape', h.shape]]) {
+      const i = $(`#${id}`).querySelector(`input[value="${val}"]`);
+      if (i && !i.checked) i.click();
+    }
+    $('#sample').click();
+  });
 
   /* ---- Saving ---- */
   const coarse = matchMedia('(pointer: coarse)').matches;
@@ -1085,7 +1190,7 @@
           blob = new Blob([out], { type });
         } catch { /* keep the standard card */ }
       }
-      file = new File([blob], `${state.name}-fine-print.${png ? 'png' : 'jpg'}`, { type });
+      file = new File([blob], `${state.name}-spot-on.${png ? 'png' : 'jpg'}`, { type });
     } catch {
       setStatus('Couldn’t make the full-size card on this device.', true);
       resetSave(); return;
@@ -1115,6 +1220,6 @@
   // Canvas text needs the font loaded first
   const fontsReady = Promise.all(['400 20px "Inter"', '500 20px "Inter"']
     .map((f) => document.fonts.load(f).catch(() => {}))).then(() => document.fonts.ready);
-  fontsReady.then(() => { drawHero(); draw(); });
+  fontsReady.then(() => { drawHero(); draw(); cycleHero(); });
   setSize(state.textScale);
 })();

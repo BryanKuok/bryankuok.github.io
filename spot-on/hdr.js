@@ -1,5 +1,5 @@
 /* ============================================================
-   FINE PRINT — HDR gain maps
+   SPOT ON — HDR gain maps
 
    iPhone HDR photos are a normal photo plus a grey "gain map" that tells HDR
    screens how much brighter each spot may go. This file:
@@ -118,7 +118,7 @@
   }
 
   function xmpSegment(inner) {
-    const xml = `<x:xmpmeta xmlns:x="adobe:ns:meta/" x:xmptk="Fine Print"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">${inner}</rdf:RDF></x:xmpmeta>`;
+    const xml = `<x:xmpmeta xmlns:x="adobe:ns:meta/" x:xmptk="Spot On"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">${inner}</rdf:RDF></x:xmpmeta>`;
     return segment(0xE1, concat([bytes(XMP_NS + '\0'), utf8(xml)]));
   }
 

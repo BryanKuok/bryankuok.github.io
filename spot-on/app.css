@@ -1,5 +1,5 @@
 /* ============================================================
-   FINE PRINT — a dark gallery: near-black walls, a soft warm
+   SPOT ON — a dark gallery: near-black walls, a soft warm
    spotlight, a little film grain, and paper-white type. The card
    is the only bright thing in the room.
    ============================================================ */
@@ -139,7 +139,7 @@ button { cursor: pointer; background: none; border: none; }
   -webkit-user-select: none;
 }
 .stage__hdr.is-on { opacity: 1; transition: opacity 0.35s var(--ease); }
-.app.is-ready .welcome, .app.is-ready .about { display: none; }
+.app.is-ready .welcome { display: none; }
 
 /* Before a photo is chosen the stage scrolls: the welcome fills the first
    screen, and a short plain description sits below it */
@@ -155,14 +155,25 @@ button { cursor: pointer; background: none; border: none; }
   text-align: center;
   animation: rise 0.7s var(--ease) both;
 }
+/* The sample card cycles through a few looks; tap it to start with that one */
 .welcome__card {
-  width: auto;
+  display: block;
   height: clamp(150px, 26vh, 250px);
   margin-bottom: clamp(1.75rem, 5vh, 2.75rem);
   transform: rotate(-2.5deg);
-  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.5)) drop-shadow(0 26px 34px rgba(0, 0, 0, 0.65));
+  transition: transform 0.5s var(--ease);
   animation: settle 1.1s var(--ease) 0.1s both;
 }
+.welcome__card:hover { transform: rotate(-1deg) scale(1.03); }
+.welcome__card canvas {
+  display: block;
+  margin: 0 auto;
+  height: 100%;
+  width: auto;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.5)) drop-shadow(0 26px 34px rgba(0, 0, 0, 0.65));
+  transition: opacity 0.45s var(--ease);
+}
+.welcome__card.is-swapping canvas { opacity: 0; }
 @keyframes settle { from { opacity: 0; transform: translateY(16px) rotate(-6deg); } }
 .welcome__kicker {
   margin-bottom: 1rem;
@@ -206,36 +217,6 @@ button { cursor: pointer; background: none; border: none; }
   color: var(--ink-3);
   text-wrap: balance;
 }
-
-/* About, below the welcome */
-.about {
-  max-width: 620px;
-  margin: clamp(3rem, 10vh, 6rem) auto 0;
-  padding: 2.5rem 0 1rem;
-  border-top: 1px solid var(--line);
-}
-.about__title {
-  font-size: clamp(1.5rem, 3.5vw, 2rem);
-  font-weight: 500;
-  line-height: 1.15;
-  letter-spacing: -0.025em;
-}
-.about__title em { font: italic 400 1.1em/1 var(--serif); letter-spacing: -0.01em; color: var(--ink-2); }
-.about__lede { margin-top: 1rem; color: var(--ink-2); text-wrap: pretty; }
-.about__list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.75rem 2rem; margin-top: 2.25rem; }
-.about__list dt {
-  margin-bottom: 0.4rem;
-  font-size: 0.65625rem;
-  font-weight: 500;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--ink-3);
-}
-.about__list dd { font-size: 0.875rem; color: var(--ink-2); text-wrap: pretty; }
-.about__credit { margin-top: 3rem; font-size: 0.8125rem; color: var(--ink-3); }
-.about__credit a { color: var(--ink-2); text-decoration: none; border-bottom: 1px solid var(--line-2); }
-.about__credit a:hover { color: var(--ink); }
-@media (max-width: 560px) { .about__list { grid-template-columns: 1fr; } }
 
 /* Drag and drop */
 .dropzone {
@@ -427,7 +408,17 @@ button { cursor: pointer; background: none; border: none; }
   transition: opacity 0.2s;
 }
 .field__body { flex: 1; min-width: 0; text-align: left; }
-.field__label { display: block; font-size: 0.6875rem; color: var(--ink-3); }
+.field__label { display: flex; align-items: center; gap: 0.45rem; font-size: 0.6875rem; color: var(--ink-3); }
+/* "Not in photo": the metadata didn't have this detail */
+.field__tag {
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  border: 1px solid var(--line-2);
+  font-size: 0.625rem;
+  line-height: 1.5;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
 .field__input {
   display: block;
   width: 100%;
