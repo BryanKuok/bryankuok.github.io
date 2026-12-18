@@ -948,7 +948,9 @@
     cancelAnimationFrame(frame);
     frame = requestAnimationFrame(() => {
       const box = stage.getBoundingClientRect();
-      const long = Math.min(2400, Math.round(Math.max(box.width, box.height, 480) * Math.min(devicePixelRatio || 1, 2)));
+      // Zoomed in, the card is drawn with more pixels so the text stays crisp
+      const zk = zoomedDraw();
+      const long = Math.min(zk > 1 ? 4096 : 2400, Math.round(Math.max(box.width, box.height, 480) * Math.min(devicePixelRatio || 1, 2) * zk));
       renderTo(preview, state.prev, { maxLong: long });
       queueHdrPreview(long);
     });
@@ -1066,6 +1068,7 @@
   async function show(i, dir = 0) {
     const it = batch.items[i];
     if (!it) return;
+    resetZoom();
     batch.at = i;
     syncStrip();
     if (!it.full && !(await decodeItem(it))) return;
@@ -1129,6 +1132,8 @@
 
   /* ---- Moving between photos ---- */
   const strip = $('#strip');
+  // Press-and-hold or right-click on a thumbnail shouldn't offer to save it
+  strip.addEventListener('contextmenu', (e) => e.preventDefault());
   function syncStrip() {
     strip.replaceChildren();
     batch.items.forEach((it, i) => {
@@ -1138,7 +1143,7 @@
       b.type = 'button';
       b.className = 'strip__item';
       b.setAttribute('aria-label', `Photo ${i + 1} of ${batch.items.length}`);
-      if (it.thumb) { const im = document.createElement('img'); im.src = it.thumb; im.alt = ''; b.append(im); }
+      if (it.thumb) { const im = document.createElement('img'); im.src = it.thumb; im.alt = ''; im.draggable = false; b.append(im); }
       b.addEventListener('click', () => go(i));
       cell.append(b);
       // The photo on screen can be taken out of the set
@@ -1191,6 +1196,7 @@
   }
   function go(i) {
     if (i < 0 || i >= batch.items.length || i === batch.at) return;
+    resetZoom();
     const dir = i > batch.at ? 1 : -1;
     // If the photo can't open, bring the current card back rather than leave a gap
     slideOut(dir).then(() => show(i, dir)).finally(() => { if (preview.style.opacity === '0') preview.style.opacity = ''; });
@@ -1216,41 +1222,174 @@
     if (e.key === 'ArrowLeft') { e.preventDefault(); go(batch.at - 1); }
     if (e.key === 'ArrowRight') { e.preventDefault(); go(batch.at + 1); }
   });
-  // Swipe: the card follows your finger, and a long or quick enough swipe turns the page
-  let drag = null;
+  /* ---- Touch: swipe between photos, pinch to zoom in on the card ----
+     Two fingers zoom (up to 5×) around the point between them; one finger
+     pans while zoomed in, or swipes to the next photo when not. Double-tap
+     zooms in on that spot, or back out. On a computer, a trackpad pinch
+     (or Ctrl + scroll) and double-click do the same. */
+  const ZMAX = 5;
+  const zoom = { z: 1, x: 0, y: 0 };
+  const pts = new Map();
+  let drag = null, pinch = null, pan = null, lastTap = null, gBase = null;
+  const live = () => app.classList.contains('is-ready') && !preview.hidden;
+  // Once a zoom settles, redraw the card sharper for it (and lean again at 1×)
+  let drawnZ = 1, sharpTimer = 0;
+  function zoomedDraw() { drawnZ = Math.min(3, Math.max(1, Math.ceil(zoom.z * 2) / 2)); return drawnZ; }
+  function sharpen() {
+    clearTimeout(sharpTimer);
+    sharpTimer = setTimeout(() => {
+      const want = Math.min(3, Math.max(1, Math.ceil(zoom.z * 2) / 2));
+      if (want > drawnZ || (want === 1 && drawnZ > 1)) draw({ thumbsToo: false });
+    }, 260);
+  }
+  function applyZoom(animate) {
+    const t = zoom.z > 1 || zoom.x || zoom.y ? `translate(${zoom.x}px, ${zoom.y}px) scale(${zoom.z})` : '';
+    moving().forEach((el) => {
+      if (animate) el.animate([{ transform: el.style.transform || 'none' }, { transform: t || 'none' }], { duration: 240, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+      el.style.transform = t;
+    });
+    stage.classList.toggle('is-zoomed', zoom.z > 1);
+    sharpen();
+  }
+  // Keep the card covering at least its own spot, so you can't lose it off-screen
+  function clampZoom() {
+    const mx = (zoom.z - 1) * preview.offsetWidth / 2, my = (zoom.z - 1) * preview.offsetHeight / 2;
+    zoom.x = Math.max(-mx, Math.min(mx, zoom.x));
+    zoom.y = Math.max(-my, Math.min(my, zoom.y));
+  }
+  function resetZoom(animate) {
+    pinch = pan = gBase = null;
+    if (zoom.z === 1 && !zoom.x && !zoom.y) return;
+    Object.assign(zoom, { z: 1, x: 0, y: 0 });
+    applyZoom(animate);
+  }
+  // The card's centre on screen, before any zoom
+  function centre() {
+    const r = stage.getBoundingClientRect();
+    return [r.left + preview.offsetLeft + preview.offsetWidth / 2, r.top + preview.offsetTop + preview.offsetHeight / 2];
+  }
+  // Zoom to z so the spot of the card that was under (ax, ay) at `base` sits under (bx, by)
+  function zoomTo(z, ax, ay, bx = ax, by = ay, base = zoom) {
+    const [cx, cy] = centre();
+    const qx = (ax - cx - base.x) / base.z, qy = (ay - cy - base.y) / base.z;
+    zoom.z = Math.min(ZMAX, Math.max(1, z));
+    zoom.x = bx - cx - zoom.z * qx;
+    zoom.y = by - cy - zoom.z * qy;
+    clampZoom();
+  }
+  const onCard = (x, y) => { const r = preview.getBoundingClientRect(); return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; };
+
   stage.addEventListener('pointerdown', (e) => {
-    if (!app.classList.contains('is-batch') || e.button > 0 || e.target.closest('button, .strip')) return;
-    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), dx: 0, on: false };
+    if (!live() || e.button > 0 || e.target.closest('button, .strip')) return;
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY });
+    try { stage.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
+    if (pts.size === 2) {
+      // A second finger turns a swipe or pan into a pinch
+      if (drag) { drag = null; applyZoom(); }
+      pan = null; lastTap = null;
+      const [a, b] = [...pts.values()];
+      pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, base: { ...zoom } };
+      return;
+    }
+    if (pts.size > 2) return;
+    if (zoom.z > 1) pan = { id: e.pointerId, x: e.clientX, y: e.clientY, base: { ...zoom }, moved: false };
+    else if (app.classList.contains('is-batch')) drag = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), dx: 0, on: false };
   });
   stage.addEventListener('pointermove', (e) => {
+    const p = pts.get(e.pointerId);
+    if (!p) return;
+    p.x = e.clientX; p.y = e.clientY;
+    if (pinch && pts.size >= 2) {
+      const [a, b] = [...pts.values()];
+      const d = Math.hypot(a.x - b.x, a.y - b.y);
+      zoomTo(pinch.base.z * d / pinch.d, pinch.mx, pinch.my, (a.x + b.x) / 2, (a.y + b.y) / 2, pinch.base);
+      applyZoom();
+      return;
+    }
+    if (pan && e.pointerId === pan.id) {
+      const dx = e.clientX - pan.x, dy = e.clientY - pan.y;
+      if (Math.hypot(dx, dy) > 4) pan.moved = true;
+      zoom.x = pan.base.x + dx; zoom.y = pan.base.y + dy;
+      clampZoom(); applyZoom();
+      return;
+    }
     if (!drag || e.pointerId !== drag.id) return;
+    // Swipe: the card follows your finger, and a long or quick enough swipe turns the page
     const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
     if (!drag.on) {
       if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(dy)) { if (Math.abs(dy) > 12) drag = null; return; }
       drag.on = true;
-      try { stage.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ }
     }
     // Resist at the ends
     const edge = (dx > 0 && batch.at === 0) || (dx < 0 && batch.at === batch.items.length - 1);
     drag.dx = edge ? dx * 0.25 : dx;
     moving().forEach((el) => { el.style.transform = `translateX(${drag.dx}px)`; });
   });
-  const endDrag = (e) => {
-    if (!drag || e.pointerId !== drag.id) return;
-    const { dx, on, t } = drag;
-    drag = null;
-    if (!on) return;
-    const fast = Math.abs(dx) / (performance.now() - t) > 0.5;
-    const dir = dx < 0 ? 1 : -1;
-    const to = batch.at + dir;
-    if ((Math.abs(dx) > 70 || (fast && Math.abs(dx) > 24)) && to >= 0 && to < batch.items.length) go(to);
-    else moving().forEach((el) => {
-      el.animate([{ transform: el.style.transform }, { transform: 'none' }], { duration: 200, easing: 'ease-out' });
-      el.style.transform = '';
-    });
+  const endPointer = (e) => {
+    const p = pts.get(e.pointerId);
+    if (!p) return;
+    pts.delete(e.pointerId);
+    if (pinch) {
+      if (pts.size < 2) {
+        pinch = null;
+        if (zoom.z < 1.05) resetZoom(true);
+        else if (pts.size === 1) {
+          // Lifting one finger carries on as a pan with the other
+          const [[id, q]] = [...pts];
+          pan = { id, x: q.x, y: q.y, base: { ...zoom }, moved: true };
+        }
+      }
+      return;
+    }
+    if (pan && e.pointerId === pan.id) {
+      const moved = pan.moved;
+      pan = null;
+      if (moved) { lastTap = null; return; }
+    }
+    if (drag && e.pointerId === drag.id) {
+      const { dx, on, t } = drag;
+      drag = null;
+      if (on) {
+        lastTap = null;
+        const fast = Math.abs(dx) / (performance.now() - t) > 0.5;
+        const dir = dx < 0 ? 1 : -1;
+        const to = batch.at + dir;
+        if ((Math.abs(dx) > 70 || (fast && Math.abs(dx) > 24)) && to >= 0 && to < batch.items.length) go(to);
+        else moving().forEach((el) => {
+          el.animate([{ transform: el.style.transform }, { transform: 'none' }], { duration: 200, easing: 'ease-out' });
+          el.style.transform = '';
+        });
+        return;
+      }
+    }
+    // A tap: two in quick succession zoom in on that spot, or back out
+    if (e.type !== 'pointerup' || Math.hypot(e.clientX - p.x0, e.clientY - p.y0) > 10) return;
+    const now = performance.now();
+    if (lastTap && now - lastTap.t < 320 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 30) {
+      lastTap = null;
+      if (zoom.z > 1) resetZoom(true);
+      else if (onCard(e.clientX, e.clientY)) { zoomTo(2.5, e.clientX, e.clientY); applyZoom(true); }
+    } else lastTap = { t: now, x: e.clientX, y: e.clientY };
   };
-  stage.addEventListener('pointerup', endDrag);
-  stage.addEventListener('pointercancel', endDrag);
+  stage.addEventListener('pointerup', endPointer);
+  stage.addEventListener('pointercancel', endPointer);
+  // Trackpad pinch arrives as Ctrl + scroll (Chrome, Firefox); scrolling pans when zoomed in
+  stage.addEventListener('wheel', (e) => {
+    if (!live()) return;
+    if (e.ctrlKey) { e.preventDefault(); zoomTo(zoom.z * Math.exp(-e.deltaY * 0.01), e.clientX, e.clientY); applyZoom(); }
+    else if (zoom.z > 1) { e.preventDefault(); zoom.x -= e.deltaX; zoom.y -= e.deltaY; clampZoom(); applyZoom(); }
+  }, { passive: false });
+  // Safari reports pinches as gestures. On iPhone the fingers are already
+  // handled above, so only the Mac trackpad (no fingers down) uses these;
+  // either way the page itself never zooms instead of the card.
+  stage.addEventListener('gesturestart', (e) => { e.preventDefault(); if (live() && !pts.size) gBase = { ...zoom, ax: e.clientX, ay: e.clientY }; });
+  stage.addEventListener('gesturechange', (e) => {
+    e.preventDefault();
+    if (!gBase || pts.size) return;
+    zoomTo(gBase.z * e.scale, gBase.ax, gBase.ay, gBase.ax, gBase.ay, gBase);
+    applyZoom();
+  });
+  stage.addEventListener('gestureend', (e) => { e.preventDefault(); if (gBase && zoom.z < 1.05) resetZoom(true); gBase = null; });
 
   // The photo's HDR gain map, laid out upright and ready to draw, or null
   async function loadGain(buf, ex, img) {
@@ -1474,7 +1613,7 @@
     const keep = { d: state.d, look: state.look, ratio: state.ratio, shape: state.shape };
     const h = HERO_LOOKS[heroAt];
     Object.assign(state, { d: { ...SAMPLE, by: '' }, look: h.look, ratio: h.ratio, shape: h.shape });
-    try { renderTo($('#hero'), sampleImage(), { maxLong: 900, style: h.style }); } finally { Object.assign(state, keep); }
+    try { renderTo($('#hero'), sampleImage(), { maxLong: 1400, style: h.style }); } finally { Object.assign(state, keep); }
   }
   function cycleHero() {
     clearTimeout(heroTimer);
@@ -1630,7 +1769,7 @@
   new ResizeObserver(([e]) => {
     const w = Math.round(e.contentRect.width + e.contentRect.height);
     placeHdr();
-    if (Math.abs(w - lastW) > 40) { lastW = w; draw({ thumbsToo: false }); }
+    if (Math.abs(w - lastW) > 40) { lastW = w; resetZoom(); draw({ thumbsToo: false }); }
   }).observe(stage);
 
   // Canvas text needs the font loaded first

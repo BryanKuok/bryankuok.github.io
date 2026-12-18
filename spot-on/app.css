@@ -143,6 +143,12 @@ button { cursor: pointer; background: none; border: none; }
 
 /* ---------- Several photos: a filmstrip below the card, arrows beside it ---------- */
 .stage { touch-action: pan-y; }
+/* With a card open, the stage takes all touches itself: swipes, pinch-zoom, pans */
+.app.is-ready .stage { touch-action: none; -webkit-user-select: none; user-select: none; }
+.stage.is-zoomed .stage__canvas { cursor: grab; }
+.stage.is-zoomed .stage__canvas:active { cursor: grabbing; }
+/* Zoomed in, the filmstrip and arrows step back so the card has the room */
+.stage.is-zoomed .strip, .stage.is-zoomed .stage__nav { opacity: 0.25; transition: opacity 0.2s var(--ease); }
 .strip, .stage__nav { display: none; }
 .app.is-ready .strip {
   position: absolute;
@@ -197,7 +203,9 @@ button { cursor: pointer; background: none; border: none; }
 .strip .strip__remove:focus-visible { outline: 1.5px solid var(--paper); outline-offset: 1px; }
 /* A bigger touch target than it looks */
 .strip__remove::after { content: ""; position: absolute; inset: -6px; }
-.strip__item img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.strip__item img { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+/* No press-and-hold "Save image" menu or image drag on the filmstrip */
+.strip, .strip * { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-user-drag: none; }
 .strip__add { display: grid; place-items: center; color: var(--ink-2); background: transparent !important; border: 1px dashed var(--line-2) !important; }
 .strip__add:hover { color: var(--ink); }
 .strip button:focus-visible { outline-color: var(--paper); }
@@ -303,6 +311,27 @@ button { cursor: pointer; background: none; border: none; }
   color: var(--ink-3);
   text-wrap: balance;
 }
+
+/* Credit at the foot of the welcome screen, linking to the author's site.
+   The auto margins share the spare height: the welcome stays centred and
+   the credit sits at the bottom. */
+.welcome__card { margin-top: auto; }
+.welcome__credit {
+  margin-top: auto;
+  padding-top: 2.5rem;
+  font-size: 0.8125rem;
+  color: var(--ink-3);
+  text-decoration: none;
+  transition: color 0.2s var(--ease);
+}
+.welcome__credit em {
+  font-family: var(--serif);
+  font-size: 1.0625rem;
+  color: var(--ink-2);
+  transition: color 0.2s var(--ease);
+}
+.welcome__credit:hover, .welcome__credit:hover em { color: var(--ink); }
+.welcome__credit:focus-visible { outline: 1.5px solid var(--paper); outline-offset: 4px; border-radius: 4px; }
 
 /* Drag and drop */
 .dropzone {
@@ -591,4 +620,19 @@ button { cursor: pointer; background: none; border: none; }
   .tile canvas { height: 62px; }
   .btn { height: 32px; padding: 0 0.8rem; }
   .toast { bottom: 0.75rem; }
+}
+
+/* ---------- Large screens: the welcome grows to use the room ---------- */
+@media (min-width: 1100px) and (min-height: 720px) {
+  .app:not(.is-ready) .stage { padding-block: 1.25rem; }
+  .welcome { max-width: 760px; }
+  .welcome__card { height: clamp(220px, 28vh, 420px); margin-bottom: clamp(2rem, 4.5vh, 3rem); }
+  .welcome__kicker { margin-bottom: 1.25rem; font-size: 0.75rem; }
+  .welcome__title { font-size: clamp(3.4rem, 4.6vw, 4.75rem); }
+  .welcome__lede { max-width: 540px; margin-top: 1.5rem; font-size: 1.1875rem; }
+  .welcome__actions { gap: 0.75rem; margin-top: 2.5rem; }
+  .welcome .btn--lg { height: 52px; padding: 0 1.75rem; font-size: 1.0625rem; }
+  .welcome__note { margin-top: 2.25rem; font-size: 0.75rem; }
+  .welcome__credit { padding-top: 2rem; font-size: 0.875rem; }
+  .welcome__credit em { font-size: 1.1875rem; }
 }
