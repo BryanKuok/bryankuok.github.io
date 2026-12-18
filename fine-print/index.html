@@ -3,24 +3,60 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>Fine Print: design a card for your photo</title>
-  <meta name="description" content="Turn an iPhone photo into a card with its camera, lens and exposure. Everything happens on your device." />
-  <meta name="theme-color" content="#F3F2EF" />
+  <title>Fine Print: EXIF watermark and photo frame for iPhone photos</title>
+  <meta name="description" content="Free EXIF watermark maker. Add your camera, lens, aperture, shutter speed and ISO to an iPhone photo in a clean, minimal frame. Works with HEIC and HDR. Nothing is uploaded." />
+  <link rel="canonical" href="https://bryankuok.com/fine-print/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Fine Print" />
+  <meta property="og:url" content="https://bryankuok.com/fine-print/" />
+  <meta property="og:title" content="Fine Print: EXIF watermark and photo frame for iPhone photos" />
+  <meta property="og:description" content="Add your camera, lens and exposure to a photo in a clean, minimal frame. Works with HEIC and HDR. Free, and nothing is uploaded." />
+  <meta property="og:image" content="https://bryankuok.com/fine-print/og.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="A photo card with the camera details printed in small type under the photo" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Fine Print",
+    "alternateName": "Fine Print EXIF watermark",
+    "url": "https://bryankuok.com/fine-print/",
+    "description": "A free web app that adds an EXIF watermark to iPhone photos: the camera, lens, focal length, aperture, shutter speed and ISO in small type under the photo. Works with HEIC and HDR photos and runs entirely in the browser.",
+    "applicationCategory": "MultimediaApplication",
+    "operatingSystem": "Any (web browser)",
+    "browserRequirements": "Safari is needed to open HEIC photos",
+    "isAccessibleForFree": true,
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "featureList": [
+      "Reads EXIF from iPhone HEIC and JPEG photos",
+      "Camera, lens, focal length, aperture, shutter speed, ISO, exposure, date, resolution and Photographic Style",
+      "Saves HDR photo cards",
+      "Sizes for Instagram posts and Stories",
+      "No upload: runs on your device"
+    ],
+    "image": "https://bryankuok.com/fine-print/og.png",
+    "author": { "@type": "Person", "name": "Bryan Kuok", "url": "https://bryankuok.com/" }
+  }
+  </script>
+  <meta name="theme-color" content="#0B0B0C" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Fine Print" />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="app.css?v=8" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@1,6..72,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="app.css?v=12" />
 </head>
 <body class="app">
 
   <header class="topbar">
     <a class="brand" href="./" aria-label="Fine Print, start over">
       <img src="icon.svg" alt="" width="22" height="22" />
-      <span>Fine Print</span>
+      <span>Fine <em>Print</em></span>
     </a>
     <div class="topbar__actions">
       <button type="button" class="btn btn--text" data-pick>New photo</button>
@@ -32,7 +68,9 @@
 
     <section class="stage" id="stage" aria-label="Card preview">
       <div class="welcome">
-        <h1 class="welcome__title">Design your own photo card.</h1>
+        <canvas class="welcome__card" id="hero" aria-hidden="true"></canvas>
+        <p class="welcome__kicker">EXIF watermark for iPhone photos</p>
+        <h1 class="welcome__title">Design your own <em>photo card.</em></h1>
         <p class="welcome__lede">
           Add a photo from your iPhone. Its camera, lens and exposure are filled in for you.
           Choose a style and which details to show, then save the card. HDR photos stay HDR.
@@ -43,6 +81,34 @@
         </div>
         <p class="welcome__note">Nothing is uploaded. Your photo stays on this device.</p>
       </div>
+
+      <article class="about" aria-labelledby="about-title">
+        <h2 class="about__title" id="about-title">Your camera details, <em>printed small.</em></h2>
+        <p class="about__lede">
+          Fine Print is a free EXIF watermark tool. It reads the EXIF data saved in your photo and sets the
+          camera, lens, focal length, aperture, shutter speed and ISO in small type under the picture, so the
+          photo stays the focus.
+        </p>
+        <dl class="about__list">
+          <div>
+            <dt>What it reads</dt>
+            <dd>Camera model, lens, focal length, aperture, shutter speed, ISO, exposure, date, resolution and Photographic Style. Location is only added if you choose to.</dd>
+          </div>
+          <div>
+            <dt>Photos it opens</dt>
+            <dd>HEIC and JPEG straight from your iPhone. HDR photos stay HDR when you save the card. HEIC photos open in Safari.</dd>
+          </div>
+          <div>
+            <dt>Styles and sizes</dt>
+            <dd>A credit centred or split under the photo, or set on the photo. White, black or blurred background. Original, square, 4:5 and 9:16 for Instagram posts and Stories.</dd>
+          </div>
+          <div>
+            <dt>Private</dt>
+            <dd>Everything runs in your browser. Your photo is never uploaded, and nothing is kept after you close the page.</dd>
+          </div>
+        </dl>
+        <p class="about__credit">Made by <a href="/">Bryan Kuok</a></p>
+      </article>
       <canvas id="preview" class="stage__canvas" hidden></canvas>
       <p class="toast" id="status" role="status" hidden></p>
       <div class="dropzone" aria-hidden="true"><span>Drop to open</span></div>
@@ -96,6 +162,6 @@
   <input type="file" id="file" accept="image/*,.heic,.heif" hidden />
 
   <script src="hdr.js?v=2"></script>
-  <script src="app.js?v=8"></script>
+  <script src="app.js?v=9"></script>
 </body>
 </html>

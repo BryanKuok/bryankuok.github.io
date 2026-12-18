@@ -987,13 +987,21 @@
     }
     return c;
   }
+  const SAMPLE = {
+    credit: 'Shot on iPhone 18 Pro', lens: 'Main Camera — 24 mm ƒ1.48', focal: '84 mm', aperture: 'ƒ1.8',
+    shutter: '1/60 s', iso: '250', ev: '0 ev', date: '2026-12-18T10:01', resolution: '12 MP • 4032 × 3024', style: 'Standard',
+  };
   $('#sample').addEventListener('click', async () => {
     setStatus('');
-    await useImage(sampleImage(), {
-      credit: 'Shot on iPhone 18 Pro', lens: 'Main Camera — 24 mm ƒ1.48', focal: '84 mm', aperture: 'ƒ1.8',
-      shutter: '1/60 s', iso: '250', ev: '0 ev', date: '2026-12-18T10:01', resolution: '12 MP • 4032 × 3024', style: 'Standard',
-    }, { lat: 1.2868, lon: 103.8545 }, 'sample');
+    await useImage(sampleImage(), { ...SAMPLE }, { lat: 1.2868, lon: 103.8545 }, 'sample');
   });
+
+  // The welcome screen shows a finished card, so it's clear what you'll make
+  function drawHero() {
+    const keep = state.d;
+    state.d = { ...SAMPLE, by: '' };
+    try { renderTo($('#hero'), sampleImage(), { maxLong: 900, style: 'centered' }); } finally { state.d = keep; }
+  }
 
   /* ---- Saving ---- */
   const coarse = matchMedia('(pointer: coarse)').matches;
@@ -1068,6 +1076,6 @@
   // Canvas text needs the font loaded first
   const fontsReady = Promise.all(['400 20px "Inter"', '500 20px "Inter"']
     .map((f) => document.fonts.load(f).catch(() => {}))).then(() => document.fonts.ready);
-  fontsReady.then(() => draw());
+  fontsReady.then(() => { drawHero(); draw(); });
   setSize(state.textScale);
 })();
