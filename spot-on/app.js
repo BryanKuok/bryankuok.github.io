@@ -395,34 +395,57 @@
   // A soft blurred copy of the photo covering W×H. The photo is shrunk in steps to
   // a tiny image, then enlarged again by doubling, which comes out smooth with no
   // blocky patches in every browser. Returns its average brightness.
+  // A soft, colourful blur of the photo filling the card, like a frosted
+  // backdrop. Made small (where blurring is cheap), smoothed with several
+  // averaging passes so there are no blotches, given a little extra colour,
+  // then scaled up in steps. Returns the backdrop's brightness (0–1).
   function blurCover(ctx, src, W, H) {
     const { w: iw, h: ih } = dims(src);
     const scale = Math.max(W / iw, H / ih), sw = W / scale, sh = H / scale;
-    const step = (from, w, h) => {
+    const make = (w, h) => {
       const c = document.createElement('canvas');
       c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h));
       const x = c.getContext('2d', { willReadFrequently: true });
       x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high';
       return [c, x];
     };
-    const ratio = H / W, tw = 12;
-    let [c, x] = step(null, 96, 96 * ratio);
+    const sw0 = 36, sh0 = Math.max(6, Math.round(36 * H / W));
+    // The small copy reaches a little past the card, so the blur at the
+    // edges is made from real colour; only its middle is used
+    const pad = 5;
+    const [c, x] = make(sw0 + pad * 2, sh0 + pad * 2);
     x.drawImage(src, (iw - sw) / 2, (ih - sh) / 2, sw, sh, 0, 0, c.width, c.height);
-    const [tiny, t] = step(null, tw, tw * ratio);
-    t.drawImage(c, 0, 0, tiny.width, tiny.height);
-    let cur = tiny;
-    while (cur.width < 384) {
-      const [n, nx] = step(null, cur.width * 2, cur.height * 2);
+    // Box blur, three rounds each way: close to a Gaussian
+    const [t, tx] = make(c.width, c.height);
+    const pass = (dx, dy) => {
+      tx.globalAlpha = 1; tx.clearRect(0, 0, t.width, t.height);
+      tx.drawImage(c, 0, 0);
+      const n = 7;
+      for (let k = 0; k < n; k++) { tx.globalAlpha = 1 / (k + 2); tx.drawImage(c, (k - 3) * dx, (k - 3) * dy); }
+      x.clearRect(0, 0, c.width, c.height); x.drawImage(t, 0, 0);
+    };
+    for (let r = 0; r < 3; r++) { pass(1.4, 0); pass(0, 1.4); }
+    // A little more colour, so it reads as the photo rather than grey
+    const img = x.getImageData(0, 0, c.width, c.height), d = img.data;
+    let sum = 0;
+    for (let i = 0; i < d.length; i += 4) {
+      const l = d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11;
+      for (let k = 0; k < 3; k++) d[i + k] = Math.max(0, Math.min(255, l + (d[i + k] - l) * 1.5));
+      sum += l;
+    }
+    x.putImageData(img, 0, 0);
+    // Scale up in steps for a smooth result
+    let cur = c;
+    while (cur.width < 600) {
+      const [n, nx] = make(cur.width * 2, cur.height * 2);
       nx.drawImage(cur, 0, 0, n.width, n.height);
       cur = n;
     }
     ctx.save();
     ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(cur, -W * 0.06, -H * 0.06, W * 1.12, H * 1.12);
+    const f = cur.width / c.width;
+    ctx.drawImage(cur, pad * f, pad * f, sw0 * f, sh0 * f, 0, 0, W, H);
     ctx.restore();
-    const d = t.getImageData(0, 0, tiny.width, tiny.height).data;
-    let sum = 0;
-    for (let i = 0; i < d.length; i += 4) sum += d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11;
     return sum / (d.length / 4) / 255;
   }
 
@@ -434,10 +457,10 @@
     dark:  { name: 'Black', paint(ctx, W, H) { ctx.fillStyle = '#0E0E0F'; ctx.fillRect(0, 0, W, H); return 0; } },
     blur:  { name: 'Blur', lift: true, paint(ctx, W, H, src) {
       const l = blurCover(ctx, src, W, H);
-      // A light veil keeps the credit readable over any colour
-      ctx.fillStyle = l > 0.6 ? 'rgba(255,255,255,0.28)' : 'rgba(0,0,0,0.3)';
+      // A light veil keeps the credit readable while the colour shows through
+      ctx.fillStyle = l > 0.6 ? 'rgba(255,255,255,0.22)' : 'rgba(0,0,0,0.2)';
       ctx.fillRect(0, 0, W, H);
-      return l > 0.6 ? Math.min(1, l + 0.15) : l * 0.7;
+      return l > 0.6 ? Math.min(1, l + 0.12) : l * 0.8;
     } },
   };
 
@@ -1444,7 +1467,7 @@
     { style: 'centered', look: 'light', ratio: 0, shape: 0 },
     { style: 'split', look: 'dark', ratio: 0, shape: 0 },
     { style: 'onphoto', look: 'light', ratio: 0, shape: 1 },
-    { style: 'centered', look: 'blur', ratio: 1, shape: 1 },
+    { style: 'centered', look: 'blur', ratio: 0, shape: 1 },
   ];
   let heroAt = 0, heroTimer = 0;
   function drawHero() {
