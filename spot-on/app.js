@@ -1643,16 +1643,21 @@
     },
   ];
   // Load each photo; if one can't load, the painted sunset stands in
-  const sampleReady = Promise.all(SAMPLES.map((smp) => {
+  // The sample photos are only needed once someone asks for them, so they
+  // load on demand (a press on a sample button starts them early)
+  let sampleReady = null;
+  const loadSamples = () => (sampleReady ||= Promise.all(SAMPLES.map((smp) => {
     const im = new Image();
     im.src = smp.src;
     return im.decode().then(() => (smp.img = im), () => (smp.img = paintedSample()));
-  }));
+  })).then(() => (samplesIn = true)));
+  let samplesIn = false;
   const sampleImage = (i = 0) => SAMPLES[i].img || paintedSample();
   // "Try a sample" opens all three as a batch, each in its own look
   async function openSamples(at = 0) {
+    if (!samplesIn) setStatus('Loading the sample photos…');
+    await loadSamples();
     setStatus('');
-    await sampleReady;
     batch.items.forEach((it) => it.url && URL.revokeObjectURL(it.url));
     const base = designOf();
     batch.items = SAMPLES.map((smp, i) => {
@@ -1672,55 +1677,64 @@
   // The welcome screen cycles through the three sample cards, so the styles
   // and details show themselves. Tapping one opens the samples at that card.
   let heroAt = 0, heroTimer = 0;
-  // Finished cards made with Spot On, shown as they were saved. Each loads in
-  // the background; until one is ready (or if they all fail) the landing page
-  // falls back to drawing the live samples.
-  // r: a rounded card's corner radius as a share of its width. JPEG can't keep
-  // the transparent corners, so they're cut again when drawn.
-  const ROADSHOW = [0.044, 0, 0, 0, 0, 0, 0].map((radius, i) => {
-    const r = { img: new Image(), ok: false, radius };
-    r.ready = new Promise((res) => {
-      r.img.onload = () => { r.ok = true; res(); };
-      r.img.onerror = () => res();
-    });
-    r.img.decoding = 'async';
-    r.img.src = `roadshow/card-${i + 1}.jpg`;
-    return r;
-  });
-  const shows = () => ROADSHOW.filter((r) => r.ok);
+  // Finished cards made with Spot On, shown as they were saved. Only the card
+  // on show and the next one are fetched, so a quick visit stays light.
+  // radius: a rounded card's corner radius as a share of its width. JPEG
+  // can't keep the transparent corners, so they're cut again when drawn.
+  const ROADSHOW = [0, 0.044, 0, 0, 0, 0, 0].map((radius, i) => ({ src: `roadshow/card-${i + 1}.jpg`, radius }));
+  function loadCard(i) {
+    const r = ROADSHOW[i];
+    return (r.ready ||= new Promise((res) => {
+      const im = new Image();
+      im.decoding = 'async';
+      im.onload = () => { r.img = im; res(true); };
+      im.onerror = () => res(false);
+      im.src = r.src;
+    }));
+  }
+  const TILTS = [-2.5, 2, -1.5, 2.5, -2, 1.5, -3];
+  let useCards = true;   // false once the first card fails: then the live samples show
   function drawHero() {
     const c = $('#hero');
-    const cards = shows();
-    if (cards.length) {
-      const im = cards[heroAt % cards.length].img;
+    const card = useCards && ROADSHOW[heroAt];
+    if (card && card.img) {
+      const im = card.img;
       const k = Math.min(1, 1400 / Math.max(im.naturalWidth, im.naturalHeight));
       c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
-      const card = cards[heroAt % cards.length];
       const x = ctx2d(c); x.imageSmoothingQuality = 'high';
       x.clearRect(0, 0, c.width, c.height);
       if (card.radius) { x.save(); rr(x, 0, 0, c.width, c.height, card.radius * c.width); x.clip(); }
       x.drawImage(im, 0, 0, c.width, c.height);
       if (card.radius) x.restore();
-      c.style.height = `${Math.min(1, Math.sqrt(0.78 / (c.width / c.height))) * 100}%`;
-      return;
+    } else {
+      const smp = SAMPLES[heroAt % SAMPLES.length];
+      const keep = { d: state.d, show: state.show, ...designOf() };
+      Object.assign(state, smp.design, { d: { ...EMPTY_D, ...smp.d, by: '' }, show: { ...state.show, ...smp.show } });
+      try { renderTo(c, sampleImage(heroAt % SAMPLES.length), { maxLong: 1400, style: smp.design.style }); } finally { Object.assign(state, keep); }
     }
-    const smp = SAMPLES[heroAt % SAMPLES.length];
-    const keep = { d: state.d, show: state.show, ...designOf() };
-    Object.assign(state, smp.design, { d: { ...EMPTY_D, ...smp.d, by: '' }, show: { ...state.show, ...smp.show } });
-    try { renderTo(c, sampleImage(heroAt % SAMPLES.length), { maxLong: 1400, style: smp.design.style }); } finally { Object.assign(state, keep); }
+    // Cards lean different ways, like prints dropped on a table
+    $('#heroBtn').style.setProperty('--tilt', `${TILTS[heroAt % TILTS.length]}deg`);
     // Size each card by area, not height, so a portrait card isn't dwarfed by
     // the landscape ones: tall cards fill the box, wide ones sit a little lower
     c.style.height = `${Math.min(1, Math.sqrt(0.78 / (c.width / c.height))) * 100}%`;
   }
+  // The next card to show, fetched while the current one is on screen
+  const nextAt = () => (heroAt + 1) % (useCards ? ROADSHOW.length : SAMPLES.length);
+  const prepNext = () => (useCards ? loadCard(nextAt()) : loadSamples());
   function cycleHero() {
     clearTimeout(heroTimer);
     if (app.classList.contains('is-ready') || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    heroTimer = setTimeout(() => {
+    const coming = prepNext();
+    heroTimer = setTimeout(async () => {
       if (document.hidden || app.classList.contains('is-ready')) return cycleHero();
+      await coming;   // on a slow connection, wait for the next card rather than skip it
+      if (app.classList.contains('is-ready')) return;
       const btn = $('#heroBtn');
       btn.classList.add('is-swapping');
       setTimeout(() => {
-        heroAt = (heroAt + 1) % (shows().length || SAMPLES.length);
+        heroAt = nextAt();
+        // a card that failed to load is skipped
+        while (useCards && !ROADSHOW[heroAt].img && ROADSHOW.some((r) => r.img)) heroAt = nextAt();
         drawHero();
         btn.classList.remove('is-swapping');
         cycleHero();
@@ -1730,7 +1744,7 @@
   $('#heroBtn').addEventListener('click', () => {
     clearTimeout(heroTimer);
     // The finished cards aren't editable photos, so they open the samples
-    openSamples(shows().length ? 0 : heroAt);
+    openSamples(useCards ? 0 : heroAt);
   });
 
   /* ---- Saving ---- */
@@ -1868,8 +1882,13 @@
   // Canvas text needs the font loaded first
   const fontsReady = Promise.all(['400 20px "Inter"', '500 20px "Inter"']
     .map((f) => document.fonts.load(f).catch(() => {}))).then(() => document.fonts.ready);
-  // Show the first finished card as soon as it's in (or the live sample if it
-  // fails); the rest join the cycle as they arrive
-  Promise.all([fontsReady, sampleReady, ROADSHOW[0].ready]).then(() => { drawHero(); draw(); cycleHero(); });
+  // Start sample photos early on a press, so they're often in by the click
+  ['#sample', '#heroBtn'].forEach((q) => $(q).addEventListener('pointerdown', loadSamples, { once: true }));
+  // Show the first finished card as soon as it's in. If it can't load, fall
+  // back to drawing the live samples.
+  Promise.all([fontsReady, loadCard(0)]).then(async ([, ok]) => {
+    if (!ok) { useCards = false; await loadSamples(); }
+    drawHero(); draw(); cycleHero();
+  });
   setSize(state.textScale);
 })();
