@@ -1672,14 +1672,44 @@
   // The welcome screen cycles through the three sample cards, so the styles
   // and details show themselves. Tapping one opens the samples at that card.
   let heroAt = 0, heroTimer = 0;
+  // Finished cards made with Spot On, shown as they were saved. Each loads in
+  // the background; until one is ready (or if they all fail) the landing page
+  // falls back to drawing the live samples.
+  // r: a rounded card's corner radius as a share of its width. JPEG can't keep
+  // the transparent corners, so they're cut again when drawn.
+  const ROADSHOW = [0.044, 0, 0, 0, 0, 0, 0].map((radius, i) => {
+    const r = { img: new Image(), ok: false, radius };
+    r.ready = new Promise((res) => {
+      r.img.onload = () => { r.ok = true; res(); };
+      r.img.onerror = () => res();
+    });
+    r.img.decoding = 'async';
+    r.img.src = `roadshow/card-${i + 1}.jpg`;
+    return r;
+  });
+  const shows = () => ROADSHOW.filter((r) => r.ok);
   function drawHero() {
-    const smp = SAMPLES[heroAt];
+    const c = $('#hero');
+    const cards = shows();
+    if (cards.length) {
+      const im = cards[heroAt % cards.length].img;
+      const k = Math.min(1, 1400 / Math.max(im.naturalWidth, im.naturalHeight));
+      c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+      const card = cards[heroAt % cards.length];
+      const x = ctx2d(c); x.imageSmoothingQuality = 'high';
+      x.clearRect(0, 0, c.width, c.height);
+      if (card.radius) { x.save(); rr(x, 0, 0, c.width, c.height, card.radius * c.width); x.clip(); }
+      x.drawImage(im, 0, 0, c.width, c.height);
+      if (card.radius) x.restore();
+      c.style.height = `${Math.min(1, Math.sqrt(0.78 / (c.width / c.height))) * 100}%`;
+      return;
+    }
+    const smp = SAMPLES[heroAt % SAMPLES.length];
     const keep = { d: state.d, show: state.show, ...designOf() };
     Object.assign(state, smp.design, { d: { ...EMPTY_D, ...smp.d, by: '' }, show: { ...state.show, ...smp.show } });
-    try { renderTo($('#hero'), sampleImage(heroAt), { maxLong: 1400, style: smp.design.style }); } finally { Object.assign(state, keep); }
+    try { renderTo(c, sampleImage(heroAt % SAMPLES.length), { maxLong: 1400, style: smp.design.style }); } finally { Object.assign(state, keep); }
     // Size each card by area, not height, so a portrait card isn't dwarfed by
     // the landscape ones: tall cards fill the box, wide ones sit a little lower
-    const c = $('#hero');
     c.style.height = `${Math.min(1, Math.sqrt(0.78 / (c.width / c.height))) * 100}%`;
   }
   function cycleHero() {
@@ -1690,7 +1720,7 @@
       const btn = $('#heroBtn');
       btn.classList.add('is-swapping');
       setTimeout(() => {
-        heroAt = (heroAt + 1) % SAMPLES.length;
+        heroAt = (heroAt + 1) % (shows().length || SAMPLES.length);
         drawHero();
         btn.classList.remove('is-swapping');
         cycleHero();
@@ -1699,7 +1729,8 @@
   }
   $('#heroBtn').addEventListener('click', () => {
     clearTimeout(heroTimer);
-    openSamples(heroAt);
+    // The finished cards aren't editable photos, so they open the samples
+    openSamples(shows().length ? 0 : heroAt);
   });
 
   /* ---- Saving ---- */
@@ -1837,6 +1868,8 @@
   // Canvas text needs the font loaded first
   const fontsReady = Promise.all(['400 20px "Inter"', '500 20px "Inter"']
     .map((f) => document.fonts.load(f).catch(() => {}))).then(() => document.fonts.ready);
-  Promise.all([fontsReady, sampleReady]).then(() => { drawHero(); draw(); cycleHero(); });
+  // Show the first finished card as soon as it's in (or the live sample if it
+  // fails); the rest join the cycle as they arrive
+  Promise.all([fontsReady, sampleReady, ROADSHOW[0].ready]).then(() => { drawHero(); draw(); cycleHero(); });
   setSize(state.textScale);
 })();
